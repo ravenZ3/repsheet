@@ -44,6 +44,10 @@ model User {
   dailyReviewLimit Int       @default(20)
   leetcodeUsername String?
   leetcodeLastSyncDate DateTime?
+  // Total distinct problems solved on LeetCode at last sync. The public API
+  // only exposes the 20 most recent ACs, so this delta is how the sync detects
+  // solves that scrolled out of the window and could not be imported.
+  leetcodeSolvedCount  Int?
   codeforcesHandle String?
   codeforcesLastSyncId Int?
   fsrsTargetRetention Float @default(0.90)

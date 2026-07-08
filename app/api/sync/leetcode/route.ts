@@ -14,25 +14,35 @@ export async function POST() {
   try {
     const user = await prisma.user.findUnique({
       where: { id: session.user.id },
-      select: { leetcodeUsername: true, leetcodeLastSyncDate: true }
+      select: { leetcodeUsername: true, leetcodeLastSyncDate: true, leetcodeSolvedCount: true }
     });
 
     if (!user || !user.leetcodeUsername) {
       return NextResponse.json({ error: "No LeetCode username configured. Please save your username first." }, { status: 400 });
     }
 
-    // 1. Fetch recent AC submissions from LeetCode GraphQL
-    const recentSubQuery = {
-      operationName: "recentAcSubmissions",
-      variables: { username: user.leetcodeUsername, limit: 20 },
-      query: `query recentAcSubmissions($username: String!, $limit: Int!) { recentAcSubmissionList(username: $username, limit: $limit) { id title titleSlug timestamp } }`
-    };
-
-    const recentRes = await fetch(LEETCODE_API_ENDPOINT, {
+    // 1. Fetch recent AC submissions and the profile's total-solved count in
+    // parallel. The public API caps recentAcSubmissionList at 20 regardless of
+    // `limit`, so the total-solved delta is the only way to detect solves that
+    // scrolled out of the window between syncs.
+    const gql = (body: object) => fetch(LEETCODE_API_ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json", "Referer": "https://leetcode.com/" },
-      body: JSON.stringify(recentSubQuery),
+      body: JSON.stringify(body),
     });
+
+    const [recentRes, statsRes] = await Promise.all([
+      gql({
+        operationName: "recentAcSubmissions",
+        variables: { username: user.leetcodeUsername, limit: 20 },
+        query: `query recentAcSubmissions($username: String!, $limit: Int!) { recentAcSubmissionList(username: $username, limit: $limit) { id title titleSlug timestamp } }`
+      }),
+      gql({
+        operationName: "userProfile",
+        variables: { username: user.leetcodeUsername },
+        query: `query userProfile($username: String!) { matchedUser(username: $username) { submitStatsGlobal { acSubmissionNum { difficulty count } } } }`
+      }),
+    ]);
 
     if (!recentRes.ok) throw new Error("Failed to fetch recent submissions from LeetCode.");
     const recentData = await recentRes.json();
@@ -42,6 +52,16 @@ export async function POST() {
          throw new Error("Invalid response from LeetCode or username not found.");
     }
 
+    // Total distinct problems solved, from the profile stats ("All" bucket).
+    // Best-effort: null when the stats call fails — the sync still runs.
+    let totalSolved: number | null = null;
+    if (statsRes.ok) {
+      const statsData = await statsRes.json().catch(() => null);
+      const buckets = statsData?.data?.matchedUser?.submitStatsGlobal?.acSubmissionNum;
+      const all = Array.isArray(buckets) ? buckets.find((b: { difficulty: string }) => b.difficulty === "All") : null;
+      if (typeof all?.count === "number") totalSolved = all.count;
+    }
+
     // Delta Optimization via Pseudo-Cursor Timestamps
     const lastSyncTime = user.leetcodeLastSyncDate ? Math.floor(user.leetcodeLastSyncDate.getTime() / 1000) : 0;
     let newSyncTime = lastSyncTime;
@@ -49,10 +69,14 @@ export async function POST() {
     // The recent list can carry several ACs of the same problem (re-submits);
     // it's newest-first, so the first occurrence per slug wins. Dedupe here in
     // memory — the insert below is a single batched createMany.
+    //
+    // Boundary is INCLUSIVE (>=): a second AC in the same second as the cursor
+    // used to be dropped forever by the strict compare. Replaying the boundary
+    // submission each sync is harmless — the DB dedupe below no-ops it.
     const newBySlug = new Map<string, { title: string; slug: string; timestamp: number }>();
     for (const sub of submissions) {
         const subTime = Number(sub.timestamp);
-        if (subTime > lastSyncTime && sub.titleSlug) {
+        if (subTime >= lastSyncTime && sub.titleSlug) {
             newSyncTime = Math.max(newSyncTime, subTime);
             if (!newBySlug.has(sub.titleSlug)) {
                 newBySlug.set(sub.titleSlug, { title: sub.title, slug: sub.titleSlug, timestamp: subTime });
@@ -127,15 +151,41 @@ export async function POST() {
     }
     const synced = toCreate.length;
 
-    // Safely bump the high-water extraction cursor
+    // 5. Gap detection: the recent-AC window only holds 20 items, so solves
+    // beyond that scroll away between syncs. The profile's total-solved delta
+    // since the last sync tells us how many distinct solves happened; anything
+    // the window didn't cover is unrecoverable via this API and gets surfaced
+    // as a warning instead of silently dropped.
+    let missed = 0;
+    if (totalSolved !== null && user.leetcodeSolvedCount !== null) {
+        missed = Math.max(0, (totalSolved - user.leetcodeSolvedCount) - candidates.length);
+    }
+
+    // Safely bump the high-water extraction cursor and the solved-count
+    // baseline for the next sync's gap check.
+    const userUpdate: { leetcodeLastSyncDate?: Date; leetcodeSolvedCount?: number } = {};
     if (newSyncTime > lastSyncTime) {
+        userUpdate.leetcodeLastSyncDate = new Date(newSyncTime * 1000);
+    }
+    if (totalSolved !== null && totalSolved !== user.leetcodeSolvedCount) {
+        userUpdate.leetcodeSolvedCount = totalSolved;
+    }
+    if (Object.keys(userUpdate).length > 0) {
         await prisma.user.update({
             where: { id: session.user.id },
-            data: { leetcodeLastSyncDate: new Date(newSyncTime * 1000) }
+            data: userUpdate,
         });
     }
 
-    return NextResponse.json({ success: true, synced, skipped }, { status: 200 });
+    return NextResponse.json({
+        success: true,
+        synced,
+        skipped,
+        missed,
+        ...(missed > 0 && {
+            warning: `${missed} solve${missed === 1 ? "" : "s"} happened since the last sync but scrolled out of LeetCode's 20-item recent list and could not be imported. Add ${missed === 1 ? "it" : "them"} manually, or sync more often.`,
+        }),
+    }, { status: 200 });
 
   } catch (error: unknown) {
     console.error("Sync error:", error);

@@ -126,7 +126,10 @@ export default function SettingsDialog() {
       const totalSkipped = results.reduce((acc, curr) => acc + (curr.skipped || 0), 0);
       
       toast.success(`Success! Synced ${totalSynced} new problems. ${totalSkipped} skipped.`);
-      setTimeout(() => window.location.reload(), 1500);
+      const warnings = results.filter(r => r.warning);
+      for (const r of warnings) toast.warning(r.warning, { duration: 8000 });
+      // Leave the missed-solves warning on screen long enough to read.
+      setTimeout(() => window.location.reload(), warnings.length > 0 ? 8000 : 1500);
     } catch (err) {
       toast.error((err as Error).message || 'Sync failed');
     } finally {

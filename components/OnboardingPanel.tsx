@@ -18,12 +18,14 @@ export default function OnboardingPanel() {
   const handleSync = async () => {
     setSyncing(true)
     try {
-      const { synced, skipped } = await connectAndSync({
+      const { synced, skipped, warnings } = await connectAndSync({
         leetcodeUsername: leetcode,
         codeforcesHandle: codeforces,
       })
       toast.success(`Synced ${synced} problems. ${skipped} skipped.`)
-      setTimeout(() => window.location.reload(), 1200)
+      for (const w of warnings) toast.warning(w, { duration: 8000 })
+      // Leave the missed-solves warning on screen long enough to read.
+      setTimeout(() => window.location.reload(), warnings.length > 0 ? 8000 : 1200)
     } catch (e) {
       toast.error((e as Error).message || "Sync failed")
       setSyncing(false)

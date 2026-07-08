@@ -6,11 +6,13 @@ export interface ConnectAndSyncInput {
 export interface SyncResult {
   synced: number
   skipped: number
+  warnings: string[]
 }
 
 interface SyncResponse {
   synced?: number
   skipped?: number
+  warning?: string
   error?: string
 }
 
@@ -48,5 +50,6 @@ export async function connectAndSync(input: ConnectAndSyncInput): Promise<SyncRe
   return {
     synced: results.reduce((n, r) => n + (r.synced || 0), 0),
     skipped: results.reduce((n, r) => n + (r.skipped || 0), 0),
+    warnings: results.flatMap((r) => (r.warning ? [r.warning] : [])),
   }
 }
