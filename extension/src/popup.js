@@ -141,21 +141,69 @@ async function init() {
   await refresh();
 }
 
-// The gear opens the focus picker as its own popup window, offset to the
-// left of this one. Opening it steals focus, which auto-closes this popup —
-// the two are separate windows by design.
+// --- Focus view -----------------------------------------------------------
+// The gear swaps the popup to a separate settings screen (browsers only allow
+// one anchored popup, so this is a view swap, not a second window). It mirrors
+// the website's pattern selection; picking returns to the refreshed queue.
+
+function showFocusView(visible) {
+  document.getElementById("mainView").classList.toggle("hidden", visible);
+  document.getElementById("focusView").classList.toggle("hidden", !visible);
+}
+
+function renderFocusOptions(data) {
+  const wrap = document.getElementById("focusOptions");
+  wrap.innerHTML = "";
+
+  const option = (label, tag) => {
+    const row = document.createElement("button");
+    row.className = "row" + ((data.activeFocus ?? null) === tag ? " active" : "");
+    const name = document.createElement("span");
+    name.className = "row-name";
+    name.textContent = label;
+    const check = document.createElement("span");
+    check.className = "panel-check";
+    check.textContent = "●";
+    row.append(name, check);
+    row.addEventListener("click", () => pickFocus(tag));
+    return row;
+  };
+
+  wrap.appendChild(option("Due today", null));
+  for (const o of data.options || []) {
+    wrap.appendChild(option(o.label, o.tag));
+  }
+  if (!data.options || data.options.length === 0) {
+    const hint = document.createElement("p");
+    hint.className = "muted list-empty";
+    hint.textContent = "Pin patterns in RepSheet settings to focus on them here.";
+    wrap.appendChild(hint);
+  }
+}
+
+async function loadFocusOptions() {
+  const wrap = document.getElementById("focusOptions");
+  wrap.innerHTML = '<p class="muted list-empty">Loading…</p>';
+  const data = await RS.runtime.sendMessage({ type: "focusOptions" });
+  if (!data || !data.success) {
+    wrap.innerHTML = '<p class="muted list-empty">Couldn’t load focuses. Sign in on the website and try again.</p>';
+    return;
+  }
+  renderFocusOptions(data);
+}
+
+async function pickFocus(tag) {
+  const result = await RS.runtime.sendMessage({ type: "setFocus", activeFocus: tag });
+  if (!result || !result.success) return;
+  await refresh();
+  showFocusView(false);
+}
+
 document.getElementById("settings").addEventListener("click", () => {
-  const width = 230;
-  const height = 320;
-  RS.windows.create({
-    url: RS.runtime.getURL("src/focus.html"),
-    type: "popup",
-    width,
-    height,
-    left: Math.max(0, window.screenX - width - 8),
-    top: Math.max(0, window.screenY),
-  });
+  showFocusView(true);
+  loadFocusOptions();
 });
+document.getElementById("back").addEventListener("click", () => showFocusView(false));
 
 document.getElementById("open").addEventListener("click", () => {
   RS.tabs.create({ url: BASE_URL + "/dashboard" });

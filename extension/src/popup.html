@@ -5,6 +5,7 @@
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
+    <div id="mainView">
     <div class="header">
       <span class="brand">RepSheet</span>
       <div class="header-actions">
@@ -51,6 +52,22 @@
           <span class="section-count" id="unsolvedCount"></span>
         </div>
         <div id="unsolvedList" class="rows"></div>
+      </div>
+    </div>
+    </div>
+
+    <div id="focusView" class="hidden">
+      <div class="header">
+        <div class="header-actions">
+          <button id="back" class="iconbtn" title="Back">&#x2190;</button>
+          <span class="brand">Focus</span>
+        </div>
+      </div>
+      <div class="section">
+        <div class="section-bar">
+          <span class="section-title">Pinned focuses</span>
+        </div>
+        <div id="focusOptions" class="rows"></div>
       </div>
     </div>
   </body>

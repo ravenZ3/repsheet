@@ -27,11 +27,9 @@ body {
   font-family: -apple-system, system-ui, "Segoe UI", sans-serif;
 }
 
-/* The focus picker page (focus.html) — its own popup window, so the body
-   fills the window instead of setting a fixed popup width. */
-body.focus-page { width: auto; min-height: 100vh; padding: 10px; }
-.focus-page .section { margin-bottom: 0; }
-.focus-page .rows { max-height: none; }
+/* Focus view: the settings screen the gear swaps to. */
+#focusView .header-actions { gap: 8px; }
+#focusView .rows { max-height: 338px; }
 .panel-check { flex: none; font-size: 11px; color: var(--accent); visibility: hidden; }
 .row.active .panel-check { visibility: visible; }
 .row.active .row-name { color: var(--accent); }
