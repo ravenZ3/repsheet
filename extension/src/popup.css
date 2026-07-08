@@ -1,104 +1,158 @@
+/* RepSheet popup — the website's card language (#111 surfaces, 8% white
+   borders, purple accent) with a ledger-style list: dim mono index, name,
+   right-aligned colored figure. No pills or badges below the stat row. */
 * { box-sizing: border-box; }
-body {
-  width: 280px;
-  margin: 0;
-  padding: 14px;
-  background: #111;
-  color: #fff;
-  font-family: -apple-system, system-ui, sans-serif;
+
+:root {
+  --bg: #0a0a0a;
+  --card: #111;
+  --border: rgba(255, 255, 255, 0.08);
+  --divider: rgba(255, 255, 255, 0.06);
+  --text: #ededed;
+  --dim: #6b7280;
+  --accent: #a855f7;
+  --green: #22c55e;
+  --amber: #fbbf24;
+  --red: #f87171;
+  --orange: #f97316;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", Menlo, monospace;
 }
+
+/* Two detached cards on a black backdrop: the main column, and (when open)
+   the focus picker as its own rectangle to the left of it. */
+body {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: max-content;
+  margin: 0;
+  padding: 8px;
+  background: #000;
+  color: var(--text);
+  font-family: -apple-system, system-ui, "Segoe UI", sans-serif;
+}
+.main {
+  width: 264px;
+  padding: 12px;
+  background: var(--bg);
+  border: 1px solid var(--divider);
+  border-radius: 14px;
+}
+.panel {
+  flex: none;
+  width: 190px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.panel .rows { max-height: 338px; }
+.panel-check { flex: none; font-size: 11px; color: var(--accent); visibility: hidden; }
+.row.active .panel-check { visibility: visible; }
+.row.active .row-name { color: var(--accent); }
+
 .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-.brand { font-weight: 700; font-size: 15px; }
+.brand { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
 .header-actions { display: flex; align-items: center; gap: 4px; }
-.link { background: none; border: none; color: #a855f7; cursor: pointer; font-size: 12px; }
+.link { background: none; border: none; color: var(--accent); cursor: pointer; font-size: 12px; }
 .iconbtn {
-  background: none; border: none; color: #888; cursor: pointer;
+  background: none; border: none; color: var(--dim); cursor: pointer;
   font-size: 15px; line-height: 1; padding: 2px 5px; border-radius: 6px;
 }
-.iconbtn:hover { color: #fff; background: rgba(255,255,255,.06); }
-.iconbtn.spin { animation: spin .6s linear; }
+.iconbtn:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); }
+.iconbtn.spin { animation: spin 0.6s linear; }
 @keyframes spin { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .iconbtn.spin { animation: none; }
+}
 
-.muted { color: #888; font-size: 13px; }
+.muted { color: var(--dim); font-size: 13px; }
 .hidden { display: none; }
 
-.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+/* Top stat pills — unchanged card idiom from the dashboard. */
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
 .stat {
-  background: rgba(255,255,255,.04);
-  border: 1px solid rgba(255,255,255,.08);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
   border-radius: 10px;
   padding: 10px 4px;
   display: flex; flex-direction: column; align-items: center; gap: 2px;
 }
-.stat-label { font-size: 9px; text-transform: uppercase; letter-spacing: .04em; color: #777; }
-.stat-num { font-size: 24px; font-weight: 700; }
-.green { color: #22c55e; }
-.orange { color: #f97316; }
+.stat-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--dim); }
+.stat-num { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.green { color: var(--green); }
+.orange { color: var(--orange); }
 
-.problem-list {
-  max-height: 260px; overflow-y: auto;
-  display: flex; flex-direction: column; gap: 4px;
+/* Section cards: header bar with a count, flat rows underneath. */
+.section {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
   margin-bottom: 12px;
+  overflow: hidden;
 }
-.problem-list::-webkit-scrollbar { width: 6px; }
-.problem-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 3px; }
-.prow {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  width: 100%; text-align: left; cursor: pointer;
-  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08);
-  border-radius: 8px; padding: 7px 10px; color: #fff;
+.section-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--divider);
 }
-.prow:hover { background: rgba(255,255,255,.08); }
-.prow-name {
+.section-title {
+  font-size: 10px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--dim);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.section-count { font-family: var(--mono); font-size: 11px; color: var(--dim); }
+
+.rows {
+  /* Viewport of 5 rows (30px each + the 8px vertical padding); the rest scrolls. */
+  max-height: 158px; overflow-y: auto;
+  display: flex; flex-direction: column;
+  padding: 4px 0;
+}
+.rows { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.06) transparent; }
+.rows::-webkit-scrollbar { width: 3px; }
+.rows::-webkit-scrollbar-track { background: transparent; }
+.rows::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.06); border-radius: 2px; }
+.rows:hover::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); }
+
+.row {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%; height: 30px; flex: none;
+  text-align: left; cursor: pointer;
+  background: none; border: none;
+  padding: 0 12px; color: var(--text);
+}
+.row:hover, .row:focus-visible { background: rgba(255, 255, 255, 0.05); }
+.row:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+.row-idx {
+  flex: none; min-width: 16px;
+  font-family: var(--mono); font-size: 11px; color: var(--dim);
+  text-align: right;
+}
+.row-name {
   flex: 1; min-width: 0; font-size: 12px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.prow-recall {
-  flex: none; font-size: 11px; font-weight: 600;
-  padding: 1px 6px; border-radius: 10px; font-variant-numeric: tabular-nums;
+.row-diff {
+  flex: none; font-family: var(--mono); font-size: 11px; color: var(--dim);
 }
-.prow-recall.low { color: #f87171; background: rgba(248,113,113,.12); }
-.prow-recall.mid { color: #fbbf24; background: rgba(251,191,36,.12); }
-.prow-recall.high { color: #22c55e; background: rgba(34,197,94,.12); }
-.list-empty { margin: 8px 0; font-size: 12px; }
+.row-fig {
+  flex: none; font-family: var(--mono); font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.row-fig.low { color: var(--red); }
+.row-fig.mid { color: var(--amber); }
+.row-fig.high { color: var(--green); }
+.row-diff.easy { color: var(--green); }
+.row-diff.medium { color: var(--amber); }
+.row-diff.hard { color: var(--red); }
 
-.section-head {
-  font-size: 9px; text-transform: uppercase; letter-spacing: .04em;
-  color: #777; margin: 2px 0 6px;
-}
-.link-list {
-  max-height: 150px; overflow-y: auto;
-  display: flex; flex-direction: column; gap: 2px;
-  margin-bottom: 12px;
-}
-.link-list::-webkit-scrollbar { width: 6px; }
-.link-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 3px; }
-.lrow {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  width: 100%; text-align: left; cursor: pointer;
-  background: none; border: none; color: #bbb;
-  border-radius: 6px; padding: 4px 6px; font-size: 12px;
-}
-.lrow:hover { background: rgba(255,255,255,.06); color: #fff; }
-.lrow-name {
-  flex: 1; min-width: 0;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.lrow-diff {
-  flex: none; font-size: 10px; font-weight: 600; color: #888;
-}
-.lrow-diff.easy { color: #22c55e; }
-.lrow-diff.medium { color: #fbbf24; }
-.lrow-diff.hard { color: #f87171; }
-
-.focus-footer {
-  margin-top: 8px; text-align: center;
-  font-size: 11px; color: #777;
-}
+.list-empty { margin: 0; padding: 10px 12px; font-size: 12px; }
 
 .primary {
   width: 100%;
-  background: #a855f7;
+  background: var(--accent);
   color: #fff;
   border: none;
   border-radius: 8px;
@@ -107,4 +161,5 @@ body {
   font-weight: 600;
   cursor: pointer;
 }
-.primary:hover { opacity: .9; }
+.primary:hover { opacity: 0.9; }
+.primary:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }

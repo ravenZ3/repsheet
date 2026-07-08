@@ -132,6 +132,24 @@ async function getSummary() {
   return body || { success: false };
 }
 
+// Focus picker: the saved focus tags (with labels) and which one is active.
+async function getFocusOptions() {
+  const { status, body } = await apiFetch("/api/extension/focus");
+  if (status === 401) return { error: "Unauthorized" };
+  return body || { success: false };
+}
+
+// Activates a focus tag ("pattern:two-pointers"), or null for plain due-today.
+async function setFocus(activeFocus) {
+  const { status, body } = await apiFetch("/api/extension/focus", {
+    method: "POST",
+    body: JSON.stringify({ activeFocus: activeFocus ?? null }),
+  });
+  if (status === 401) return { error: "Unauthorized" };
+  if (body && body.success) refreshBadge();
+  return body || { success: false };
+}
+
 async function refreshBadge() {
   try {
     const summary = await getSummary();
@@ -166,6 +184,12 @@ RS.runtime.onMessage.addListener((message, sender, sendResponse) => {
         break;
       case "summary":
         sendResponse(await getSummary());
+        break;
+      case "focusOptions":
+        sendResponse(await getFocusOptions());
+        break;
+      case "setFocus":
+        sendResponse(await setFocus(message.activeFocus));
         break;
       case "signin":
         await openSignIn();

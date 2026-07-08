@@ -5,9 +5,18 @@
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
+    <aside id="focusPanel" class="panel hidden">
+      <div class="section-bar">
+        <span class="section-title">Focus</span>
+      </div>
+      <div id="focusOptions" class="rows"></div>
+    </aside>
+
+    <div class="main">
     <div class="header">
       <span class="brand">RepSheet</span>
       <div class="header-actions">
+        <button id="settings" class="iconbtn" title="Change focus">&#x2699;&#xfe0e;</button>
         <button id="refresh" class="iconbtn" title="Refresh">&#x21bb;</button>
         <button id="open" class="link">Open &#x2197;</button>
       </div>
@@ -36,15 +45,22 @@
         </div>
       </div>
 
-      <div id="problemList" class="problem-list"></div>
-
-      <div id="unsolvedSection" class="hidden">
-        <div class="section-head">Not yet solved</div>
-        <div id="unsolvedList" class="link-list"></div>
+      <div class="section">
+        <div class="section-bar">
+          <span class="section-title" id="queueTitle">Due today</span>
+          <span class="section-count" id="queueCount"></span>
+        </div>
+        <div id="problemList" class="rows"></div>
       </div>
 
-      <button id="review" class="primary">Go to review</button>
-      <div id="focusFooter" class="focus-footer"></div>
+      <div id="unsolvedSection" class="section hidden">
+        <div class="section-bar">
+          <span class="section-title">To do</span>
+          <span class="section-count" id="unsolvedCount"></span>
+        </div>
+        <div id="unsolvedList" class="rows"></div>
+      </div>
+    </div>
     </div>
   </body>
   <script src="popup.js"></script>
