@@ -18,35 +18,20 @@
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", Menlo, monospace;
 }
 
-/* Two detached cards on a black backdrop: the main column, and (when open)
-   the focus picker as its own rectangle to the left of it. */
 body {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  width: max-content;
+  width: 280px;
   margin: 0;
-  padding: 8px;
-  background: #000;
+  padding: 14px;
+  background: var(--bg);
   color: var(--text);
   font-family: -apple-system, system-ui, "Segoe UI", sans-serif;
 }
-.main {
-  width: 264px;
-  padding: 12px;
-  background: var(--bg);
-  border: 1px solid var(--divider);
-  border-radius: 14px;
-}
-.panel {
-  flex: none;
-  width: 190px;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  overflow: hidden;
-}
-.panel .rows { max-height: 338px; }
+
+/* The focus picker page (focus.html) — its own popup window, so the body
+   fills the window instead of setting a fixed popup width. */
+body.focus-page { width: auto; min-height: 100vh; padding: 10px; }
+.focus-page .section { margin-bottom: 0; }
+.focus-page .rows { max-height: none; }
 .panel-check { flex: none; font-size: 11px; color: var(--accent); visibility: hidden; }
 .row.active .panel-check { visibility: visible; }
 .row.active .row-name { color: var(--accent); }

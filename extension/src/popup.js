@@ -141,72 +141,20 @@ async function init() {
   await refresh();
 }
 
-// --- Focus picker panel ---------------------------------------------------
-// Opens to the left of the main column and mirrors the website's pattern
-// selection: pick one of the pinned focus tags, or "Due today" for no focus.
-
-function renderFocusOptions(data) {
-  const wrap = document.getElementById("focusOptions");
-  wrap.innerHTML = "";
-
-  const option = (label, tag) => {
-    const row = document.createElement("button");
-    row.className = "row" + ((data.activeFocus ?? null) === tag ? " active" : "");
-    const name = document.createElement("span");
-    name.className = "row-name";
-    name.textContent = label;
-    const check = document.createElement("span");
-    check.className = "panel-check";
-    check.textContent = "●";
-    row.append(name, check);
-    row.addEventListener("click", () => pickFocus(tag));
-    return row;
-  };
-
-  wrap.appendChild(option("Due today", null));
-  for (const o of data.options || []) {
-    wrap.appendChild(option(o.label, o.tag));
-  }
-  if (!data.options || data.options.length === 0) {
-    const hint = document.createElement("p");
-    hint.className = "muted list-empty";
-    hint.textContent = "Pin patterns in RepSheet settings to focus on them here.";
-    wrap.appendChild(hint);
-  }
-}
-
-async function loadFocusOptions() {
-  const wrap = document.getElementById("focusOptions");
-  wrap.innerHTML = '<p class="muted list-empty">Loading…</p>';
-  const data = await RS.runtime.sendMessage({ type: "focusOptions" });
-  if (!data || !data.success) {
-    wrap.innerHTML = '<p class="muted list-empty">Couldn’t load focuses.</p>';
-    return;
-  }
-  renderFocusOptions(data);
-}
-
-async function pickFocus(tag) {
-  const result = await RS.runtime.sendMessage({ type: "setFocus", activeFocus: tag });
-  if (!result || !result.success) return;
-  // Repaint the picker's active mark and the queue behind it.
-  await Promise.all([loadFocusOptions(), refresh()]);
-}
-
-const settingsBtn = document.getElementById("settings");
-settingsBtn.addEventListener("click", () => {
-  const panel = document.getElementById("focusPanel");
-  const opening = panel.classList.contains("hidden");
-  panel.classList.toggle("hidden");
-  if (opening) loadFocusOptions();
-});
-
-// Clicking anywhere outside the panel (or the gear) dismisses it.
-document.addEventListener("click", (e) => {
-  const panel = document.getElementById("focusPanel");
-  if (panel.classList.contains("hidden")) return;
-  if (panel.contains(e.target) || settingsBtn.contains(e.target)) return;
-  panel.classList.add("hidden");
+// The gear opens the focus picker as its own popup window, offset to the
+// left of this one. Opening it steals focus, which auto-closes this popup —
+// the two are separate windows by design.
+document.getElementById("settings").addEventListener("click", () => {
+  const width = 230;
+  const height = 320;
+  RS.windows.create({
+    url: RS.runtime.getURL("src/focus.html"),
+    type: "popup",
+    width,
+    height,
+    left: Math.max(0, window.screenX - width - 8),
+    top: Math.max(0, window.screenY),
+  });
 });
 
 document.getElementById("open").addEventListener("click", () => {
