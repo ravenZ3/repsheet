@@ -6,7 +6,9 @@ import { motion } from 'framer-motion'
 import { signIn } from 'next-auth/react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { toast } from 'sonner'
+import { cn } from '@/lib/utils'
 
 const FormInput = ({
   id,
@@ -24,13 +26,13 @@ const FormInput = ({
   icon: React.ElementType
 }) => (
   <div className="relative flex items-center">
-    <Icon className="absolute left-3 w-5 h-5 text-gray-400 dark:text-gray-500" />
+    <Icon className="absolute left-3 w-4 h-4 text-muted-foreground" />
     <Input
       id={id}
       name={id}
       type={type}
       required
-      className="pl-10 bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 transition-colors"
+      className="pl-10 h-10"
       placeholder={placeholder}
       value={value}
       onChange={onChange}
@@ -104,148 +106,164 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="h-full justify-center min-h-full bg-gray-100 dark:bg-gray-900">
-      <main className="  align-middle justify-center container mx-auto px-4 py-8 ">
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="max-w-2xl mx-auto p-6 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700"
-        >
-          <div className="text-center mb-6">
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">
-              {activeTab === 'login' ? 'Welcome Back!' : 'Create an Account'}
-            </h1>
-          </div>
+    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
+      <motion.div
+        initial={{ opacity: 0, y: -16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: 'easeOut' }}
+        className="w-full max-w-md"
+      >
+        <div
+          className="h-28 w-full border-4 border-b-0 border-black bg-cover bg-center"
+          style={{ backgroundImage: "url(/textures/sunset-bg.gif)", imageRendering: "pixelated" }}
+          aria-hidden="true"
+        />
+        <Card className="shadow-lg rounded-none border-4 border-black">
+          <CardHeader className="text-center pb-2">
+            <CardTitle className="text-2xl">
+              {activeTab === 'login' ? 'Welcome back' : 'Create an account'}
+            </CardTitle>
+            <CardDescription>
+              {activeTab === 'login'
+                ? 'Sign in to keep your review streak going'
+                : 'Start tracking your coding journey'}
+            </CardDescription>
+          </CardHeader>
 
-          <div className=" gap-2 justify-center mb-6 bg-gray-200 dark:bg-gray-700 rounded-lg p-1">
-            <Button
-              variant={activeTab === 'login' ? 'default' : 'ghost'}
-              onClick={() => setActiveTab('login')}
-              className={`w-1/2 text-sm font-medium transition-colors ${
-                activeTab === 'login'
-                  ? 'bg-white dark:bg-gray-600 text-gray-900 dark:text-gray-100'
-                  : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-600'
-              }`}
-              aria-pressed={activeTab === 'login'}
-            >
-              Login
-            </Button>
-            <Button
-              variant={activeTab === 'signup' ? 'default' : 'ghost'}
-              onClick={() => setActiveTab('signup')}
-              className={`w-1/2 text-sm font-medium transition-colors ${
-                activeTab === 'signup'
-                  ? 'bg-white dark:bg-gray-600 text-gray-900 dark:text-gray-100'
-                  : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-600'
-              }`}
-              aria-pressed={activeTab === 'signup'}
-            >
-              Sign Up
-            </Button>
-          </div>
-
-          <div className="justify-center space-x-4 mb-6">
-            <Button
-              variant="outline"
-              onClick={() => handleSocialLogin('github')}
-              disabled={!!isSocialLoading}
-              className="flex items-center justify-center w-full bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-              aria-label="Sign in with GitHub"
-              aria-busy={isSocialLoading === 'github'}
-            >
-              {isSocialLoading === 'github' ? (
-                <Loader2 className="w-5 h-5 mr-2 animate-spin" aria-hidden="true" />
-              ) : (
-                <Github className="w-5 h-5 mr-2" aria-hidden="true" />
-              )}
-              <span className="text-sm font-medium">GitHub</span>
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => handleSocialLogin('google')}
-              disabled={!!isSocialLoading}
-              className="flex items-center justify-center w-full bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-              aria-label="Sign in with Google"
-              aria-busy={isSocialLoading === 'google'}
-            >
-              {isSocialLoading === 'google' ? (
-                <Loader2 className="w-5 h-5 mr-2 animate-spin" aria-hidden="true" />
-              ) : (
-                <Chrome className="w-5 h-5 mr-2" aria-hidden="true" />
-              )}
-              <span className="text-sm font-medium">Google</span>
-            </Button>
-          </div>
-
-          <div className="relative flex items-center mb-6">
-            <div className="flex-grow border-t border-gray-300 dark:border-gray-600"></div>
-            <span className="flex-shrink mx-4 text-sm text-gray-500 dark:text-gray-400">OR</span>
-            <div className="flex-grow border-t border-gray-300 dark:border-gray-600"></div>
-          </div>
-
-          <form className="space-y-4" onSubmit={handleSubmit}>
-            {activeTab === 'signup' && (
-              <FormInput
-                id="name"
-                type="text"
-                placeholder="Full Name"
-                value={formData.name}
-                onChange={handleInputChange}
-                icon={User}
-              />
-            )}
-
-            <FormInput
-              id="email"
-              type="email"
-              placeholder="Email Address"
-              value={formData.email}
-              onChange={handleInputChange}
-              icon={Mail}
-            />
-
-            <div className="relative flex items-center">
-              <Lock className="absolute left-3 w-5 h-5 text-gray-400 dark:text-gray-500" />
-              <Input
-                id="password"
-                name="password"
-                type={showPassword ? 'text' : 'password'}
-                required
-                className="pl-10 pr-10 bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 transition-colors"
-                placeholder="Password"
-                value={formData.password}
-                onChange={handleInputChange}
-              />
+          <CardContent className="space-y-5">
+            <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
               <button
                 type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                onClick={() => setActiveTab('login')}
+                aria-pressed={activeTab === 'login'}
+                className={cn(
+                  'rounded-md py-1.5 text-sm font-medium transition-colors',
+                  activeTab === 'login'
+                    ? 'bg-background text-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
               >
-                {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                Login
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('signup')}
+                aria-pressed={activeTab === 'signup'}
+                className={cn(
+                  'rounded-md py-1.5 text-sm font-medium transition-colors',
+                  activeTab === 'signup'
+                    ? 'bg-background text-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                Sign Up
               </button>
             </div>
 
-            <Button
-              type="submit"
-              disabled={isLoading || !!isSocialLoading}
-              className="w-full flex justify-center items-center bg-blue-500 dark:bg-blue-600 text-white hover:bg-blue-600 dark:hover:bg-blue-500 disabled:bg-blue-400 dark:disabled:bg-blue-700 disabled:cursor-not-allowed transition-colors"
-              aria-label={activeTab === 'login' ? 'Log in' : 'Create account'}
-              aria-busy={isLoading}
-            >
-              {isLoading ? (
-                <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
-              ) : (
-                <span className="flex items-center">
-                  {activeTab === 'login' ? 'Login' : 'Create Account'}
-                  <ArrowRight className="w-5 h-5 ml-2" />
-                </span>
+            <div className="grid grid-cols-2 gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => handleSocialLogin('github')}
+                disabled={!!isSocialLoading}
+                aria-label="Sign in with GitHub"
+                aria-busy={isSocialLoading === 'github'}
+              >
+                {isSocialLoading === 'github' ? (
+                  <Loader2 className="animate-spin" aria-hidden="true" />
+                ) : (
+                  <Github aria-hidden="true" />
+                )}
+                GitHub
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => handleSocialLogin('google')}
+                disabled={!!isSocialLoading}
+                aria-label="Sign in with Google"
+                aria-busy={isSocialLoading === 'google'}
+              >
+                {isSocialLoading === 'google' ? (
+                  <Loader2 className="animate-spin" aria-hidden="true" />
+                ) : (
+                  <Chrome aria-hidden="true" />
+                )}
+                Google
+              </Button>
+            </div>
+
+            <div className="relative flex items-center">
+              <div className="flex-grow border-t border-border" />
+              <span className="mx-3 text-xs uppercase tracking-wide text-muted-foreground">
+                or
+              </span>
+              <div className="flex-grow border-t border-border" />
+            </div>
+
+            <form className="space-y-3" onSubmit={handleSubmit}>
+              {activeTab === 'signup' && (
+                <FormInput
+                  id="name"
+                  type="text"
+                  placeholder="Full Name"
+                  value={formData.name}
+                  onChange={handleInputChange}
+                  icon={User}
+                />
               )}
-            </Button>
-          </form>
-        </motion.div>
-      </main>
+
+              <FormInput
+                id="email"
+                type="email"
+                placeholder="Email Address"
+                value={formData.email}
+                onChange={handleInputChange}
+                icon={Mail}
+              />
+
+              <div className="relative flex items-center">
+                <Lock className="absolute left-3 w-4 h-4 text-muted-foreground" />
+                <Input
+                  id="password"
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  className="pl-10 pr-10 h-10"
+                  placeholder="Password"
+                  value={formData.password}
+                  onChange={handleInputChange}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 text-muted-foreground hover:text-foreground"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+
+              <Button
+                type="submit"
+                disabled={isLoading || !!isSocialLoading}
+                className="w-full"
+                aria-label={activeTab === 'login' ? 'Log in' : 'Create account'}
+                aria-busy={isLoading}
+              >
+                {isLoading ? (
+                  <Loader2 className="animate-spin" aria-hidden="true" />
+                ) : (
+                  <>
+                    {activeTab === 'login' ? 'Login' : 'Create Account'}
+                    <ArrowRight className="w-4 h-4" />
+                  </>
+                )}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      </motion.div>
     </div>
   )
 }

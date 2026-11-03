@@ -4,11 +4,18 @@
 import { useState, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import type { Problem } from "@prisma/client"
+import { Silkscreen } from "next/font/google"
 import ProblemReviewCard from "./ProblemReviewCard"
 import ProblemDetailPanel from "./ProblemDetailPanel"
 import SuggestionCard from "./SuggestionCard"
 import { AnimatePresence, motion } from "framer-motion"
 import { useCallback } from "react"
+
+const pixelFont = Silkscreen({ weight: ["400", "700"], subsets: ["latin"] })
+
+// Minecraft GUI stone-panel bevel — same treatment used on the dashboard
+// and patterns page (recessed = sunken HUD-readout look).
+const MC_PANEL_RECESSED = "rounded-none bg-[#3a3a3a] shadow-[inset_-2px_-2px_0_0_#ffffff33,inset_2px_2px_0_0_#00000080,2px_2px_0_0_#000]"
 
 export interface PracticeSuggestion {
 	name: string
@@ -82,9 +89,6 @@ export default function ReviewPageContent({
 
 	return (
 		<div className="container mx-auto p-4 md:p-6 max-w-6xl relative z-0">
-			{/* Raycast-style glowing ambient red orb behind the interface */}
-			<div className="hidden md:block fixed top-[20%] left-1/2 -translate-x-1/2 w-[800px] h-[500px] bg-red-600/[0.05] dark:bg-red-500/[0.07] blur-[100px] rounded-full pointer-events-none -z-10" style={{ willChange: "transform", transform: "translateZ(0)" }} />
-
 			{(focusTitle || topicFocus) && (
 				<div className="flex items-center justify-center gap-3 mb-4">
 					<span className="text-[13px] text-gray-500 dark:text-[#888]">
@@ -99,16 +103,15 @@ export default function ReviewPageContent({
 				</div>
 			)}
 
-			<div className="grid grid-cols-3 gap-3 mb-3 max-w-sm mx-auto">
+			<div className={`${pixelFont.className} grid grid-cols-3 gap-2 sm:gap-3 mb-5 max-w-sm mx-auto`}>
 				{[
-					{ value: problems.length, label: (topicFocus || focusTitle) ? "In queue" : "Due today", color: "text-gray-900 dark:text-gray-100" },
-					{ value: reviewedCount, label: "Reviewed", color: "text-green-600 dark:text-green-400" },
-					{ value: `+${backlog}`, label: "Backlog", color: backlog > 0 ? "text-orange-500" : "text-gray-900 dark:text-gray-100" },
+					{ value: problems.length, label: (topicFocus || focusTitle) ? "In queue" : "Due today", color: "text-white" },
+					{ value: reviewedCount, label: "Reviewed", color: "text-[#55ff55]" },
+					{ value: `+${backlog}`, label: "Backlog", color: backlog > 0 ? "text-[#ff5555]" : "text-white" },
 				].map(({ value, label, color }) => (
-					<div key={label} className="relative bg-white dark:bg-white/[0.04] rounded-[14px] shadow-2xl border border-gray-200 dark:border-white/[0.08] backdrop-blur-xl tracking-tight flex flex-col items-center justify-center min-h-[90px] gap-1 px-3 py-3 overflow-hidden">
-						<div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-white/[0.15] to-transparent mix-blend-overlay pointer-events-none" />
-						<p className={`text-[56px] leading-none [font-family:var(--font-merriweather)] ${color}`}>{value}</p>
-						<p className="text-[10px] font-medium text-gray-400 dark:text-[#555]">{label}</p>
+					<div key={label} className={`${MC_PANEL_RECESSED} flex flex-col items-center justify-center min-h-[80px] sm:min-h-[90px] gap-1 px-2 py-2.5`}>
+						<p className={`text-[32px] sm:text-[40px] leading-none ${color}`}>{value}</p>
+						<p className="text-[9px] sm:text-[10px] text-[#aaa] uppercase tracking-wide">{label}</p>
 					</div>
 				))}
 			</div>
@@ -132,7 +135,15 @@ export default function ReviewPageContent({
 							))
 						) : (
 							<div className="text-center py-16">
-								<h2 className="text-2xl font-bold text-gray-800 dark:text-gray-100">
+								<img
+									src="/textures/critters/cat-hummingbird.gif"
+									alt=""
+									width={110}
+									height={110}
+									className="mx-auto mb-4"
+									aria-hidden="true"
+								/>
+								<h2 className={`${pixelFont.className} text-lg text-gray-800 dark:text-gray-100`}>
 									All Done for Today!
 								</h2>
 								<p className="text-gray-600 dark:text-gray-400 mt-2">

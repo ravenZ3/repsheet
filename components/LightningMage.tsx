@@ -10,8 +10,6 @@ const SHEETS: Record<string, { src: string; frames: number; fps: number }> = {
 	run: { src: "/textures/lightning-mage/Run.png", frames: 8, fps: 8 },
 	jump: { src: "/textures/lightning-mage/Jump.png", frames: 8, fps: 7 },
 	light_ball: { src: "/textures/lightning-mage/Light_ball.png", frames: 7, fps: 6 },
-	attack_1: { src: "/textures/lightning-mage/Attack_1.png", frames: 10, fps: 2.5 },
-	attack_2: { src: "/textures/lightning-mage/Attack_2.png", frames: 4, fps: 1.8 },
 }
 
 const FRAME_SIZE = 128
@@ -103,22 +101,18 @@ export default function LightningMage() {
 				}
 
 				const roll = Math.random()
-				if (roll < 0.35) {
+				if (roll < 0.4) {
 					const target = 2 + Math.random() * 90
 					setFacing(target > pos ? 1 : -1)
 					await Promise.race([playAction("walk", 99999), moveTo(target, 5 + Math.random() * 3)])
-				} else if (roll < 0.55) {
+				} else if (roll < 0.65) {
 					const target = 2 + Math.random() * 90
 					setFacing(target > pos ? 1 : -1)
 					await Promise.race([playAction("run", 99999), moveTo(target, 10 + Math.random() * 5)])
-				} else if (roll < 0.68) {
+				} else if (roll < 0.82) {
 					await playAction("jump", 1150)
-				} else if (roll < 0.81) {
-					await playAction("light_ball", 1800)
-				} else if (roll < 0.91) {
-					await playAction("attack_1", 4000)
 				} else {
-					await playAction("attack_2", 2250)
+					await playAction("light_ball", 1800)
 				}
 			}
 		}

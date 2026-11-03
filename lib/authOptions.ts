@@ -13,6 +13,10 @@ export const authOptions: NextAuthOptions = {
     GitHubProvider({
       clientId: process.env.GITHUB_ID!,
       clientSecret: process.env.GITHUB_SECRET!,
+      // GitHub Apps (unlike classic OAuth Apps) send an `iss` param on the
+      // callback; openid-client requires a matching issuer to be configured
+      // or it throws "issuer must be configured on the issuer".
+      issuer: "https://github.com/login/oauth",
     }),
     GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID!,

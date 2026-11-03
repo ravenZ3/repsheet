@@ -167,10 +167,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 	return (
 		<div className="max-w-7xl mx-auto mt-6 px-4 space-y-6">
 			<div className="flex flex-col md:flex-row md:items-baseline md:justify-between px-2">
-				<h1 className="text-3xl italic text-gray-900 dark:text-white [font-family:var(--font-playfair)]">
+				<h1 className="flex items-center gap-2 text-3xl sm:text-4xl lg:text-5xl italic text-gray-900 dark:text-white [font-family:var(--font-playfair)]">
 					Dashboard
+					<img src="/textures/sleepy-cat.gif" alt="" width={48} height={48} className="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 lg:w-14 lg:h-14 not-italic" />
 				</h1>
-				<p className="text-gray-500 dark:text-gray-400 font-medium text-sm mt-1 md:mt-0 tracking-wide">
+				<p className="text-gray-500 dark:text-gray-400 font-medium text-sm sm:text-base lg:text-lg mt-1 md:mt-0 tracking-wide">
 					Spaced repetition for competitive programming
 				</p>
 			</div>
@@ -179,7 +180,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 					<FocusChips chips={focusChips} />
 				</div>
 			)}
-			<DashboardCharts data={data} progress={progress} />
 
 			{/* Decorative plant row — CC0 pixel-art sprites (ARoachIFoundOnMyPillow, OpenGameArt).
 			    The clipping box only wraps the (fixed, non-overflowing) plant
@@ -187,7 +187,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 			    poke above the row during a jump, never gets clipped. */}
 			<div className="relative pt-4 pb-2" aria-hidden="true">
 				<div className="flex items-end justify-center gap-1 overflow-x-hidden">
-					{Array.from({ length: 16 }).map((_, i) => (
+					{/* Render far more sprites than any viewport needs — centered with
+					   overflow clipped evenly on both sides, so the row always fills
+					   the available width instead of staying a fixed-width cluster. */}
+					{Array.from({ length: 48 }).map((_, i) => (
 						<img
 							key={i}
 							src={PLANT_SPRITES[i % PLANT_SPRITES.length]}
@@ -201,6 +204,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 				</div>
 				<LightningMage />
 			</div>
+
+			<DashboardCharts data={data} progress={progress} />
 		</div>
 	)
 }

@@ -1,6 +1,15 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* Horizontally scrollable rows (e.g. focus chips) without a visible scrollbar. */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -174,4 +183,31 @@
   body {
     @apply bg-background text-foreground;
   }
+}
+
+/* Pixel-critter hop bounce, played while it's walking (toggled from JS).
+   Defined as a class (not just a bare @keyframes) so the CSS optimizer
+   doesn't tree-shake it as unused — it can't see inline React class usage. */
+@keyframes pixel-hop {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  15% { transform: translateY(0) scale(1.08, 0.88); }
+  40% { transform: translateY(-10px) scale(0.95, 1.05); }
+  65% { transform: translateY(0) scale(1.08, 0.88); }
+  80% { transform: translateY(0) scale(1, 1); }
+}
+.animate-pixel-hop {
+  animation: pixel-hop 1.1s ease-in-out infinite;
+}
+
+/* Small decorative wander for the bee sprite on the Patterns graph — a
+   loose figure-eight drift, not tied to any real position/state. */
+@keyframes bee-drift {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-18px, 10px); }
+  50% { transform: translate(-6px, 22px); }
+  75% { transform: translate(14px, 8px); }
+  100% { transform: translate(0, 0); }
+}
+.animate-bee-drift {
+  animation: bee-drift 6s ease-in-out infinite;
 }

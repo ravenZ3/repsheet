@@ -1,7 +1,8 @@
 import { getServerSession } from "next-auth/next"
 import { authOptions } from "@/lib/authOptions"
 import Link from "next/link"
-import { Repeat, ListChecks, Plus } from "lucide-react"
+import { Silkscreen } from "next/font/google"
+import { Repeat, Bulletlist, Plus } from "pixelarticons/react"
 import { Button } from "@/components/ui/button"
 import {
 	Accordion,
@@ -11,6 +12,17 @@ import {
 } from "@/components/ui/accordion"
 import { MotionDiv } from "@/components/MotionWrapper"
 import { AuthSection } from "@/components/AuthSection"
+
+const pixelFont = Silkscreen({ weight: ["400", "700"], subsets: ["latin"], variable: "--font-pixel" })
+
+// Minecraft GUI button bevel: light inset highlight top/left, dark inset
+// shadow bottom/right, flat pixel edges. Pressing swaps the bevel to read
+// as "pushed in."
+const MC_BTN =
+	"rounded-none bg-[#8b8b8b] text-white [text-shadow:1px_1px_0_#3f3f3f] " +
+	"shadow-[inset_2px_2px_0_0_#ffffff66,inset_-2px_-2px_0_0_#00000066,2px_2px_0_0_#000] " +
+	"hover:bg-[#9d9d9d] hover:text-white " +
+	"active:shadow-[inset_-2px_-2px_0_0_#ffffff66,inset_2px_2px_0_0_#00000066,2px_2px_0_0_#000] active:translate-y-[1px]"
 
 export default async function Home() {
 	const session = await getServerSession(authOptions)
@@ -26,7 +38,7 @@ export default async function Home() {
 						animate={{ opacity: 1, y: 0 }}
 						transition={{ duration: 0.5 }}
 					>
-						<h1 className="text-4xl md:text-5xl font-bold text-gray-900 dark:text-gray-100 mb-4">
+						<h1 className={`${pixelFont.variable} text-3xl md:text-4xl text-gray-900 dark:text-gray-100 mb-4 [font-family:var(--font-pixel)]`}>
 							Repsheet
 						</h1>
 						<p className="text-lg md:text-xl text-gray-700 dark:text-gray-300 mb-6 max-w-2xl mx-auto font-medium tracking-tight">
@@ -36,23 +48,23 @@ export default async function Home() {
 				</section>
 
 				{/* FSRS Information Section */}
-				<section className="max-w-4xl mx-auto mt-10 mb-10 flex justify-center flex-wrap gap-4">
+				<section className={`${pixelFont.variable} max-w-4xl mx-auto mt-10 mb-10 flex justify-center flex-wrap gap-4 [font-family:var(--font-pixel)]`}>
 					<Link href="/review" passHref>
-						<Button className="mx-2 flex items-center gap-2">
+						<Button className={`mx-2 flex items-center gap-2 text-xs ${MC_BTN}`}>
 							<span>Start Reviewing</span>
-							<Repeat />
+							<Repeat className="w-5 h-5" />
 						</Button>
 					</Link>
 					<Link href="/problems" passHref>
-						<Button className="mx-2 flex items-center gap-2">
+						<Button className={`mx-2 flex items-center gap-2 text-xs ${MC_BTN}`}>
 							<span>All Problems</span>
-							<ListChecks />
+							<Bulletlist className="w-5 h-5" />
 						</Button>
 					</Link>
 					<Link href="/add" passHref>
-						<Button className="mx-2 flex items-center gap-2">
+						<Button className={`mx-2 flex items-center gap-2 text-xs ${MC_BTN}`}>
 							<span>Add a Problem</span>
-							<Plus />
+							<Plus className="w-5 h-5" />
 						</Button>
 					</Link>
 				</section>
@@ -135,7 +147,7 @@ export default async function Home() {
 										href="https://neetcode.io/"
 										target="_blank"
 										rel="noreferrer"
-										className="text-blue-600 dark:text-blue-400 no-underline hover:no-underline"
+										className="text-blue-600 dark:text-blue-400 no-underline hover:underline"
 									>
 										neetcode.io – topic-wise leetcode
 										roadmap
@@ -178,11 +190,11 @@ export default async function Home() {
 						initial={{ opacity: 0, y: 20 }}
 						animate={{ opacity: 1, y: 0 }}
 						transition={{ duration: 0.5, delay: 0.6 }}
-						className="text-center"
+						className={`${pixelFont.variable} text-center [&_[data-slot=card-title]]:[font-family:var(--font-pixel)] [&_[data-slot=card-title]]:text-lg [&_[data-slot=card-title]]:mb-1 [&_button]:rounded-none [&_button]:bg-[#8b8b8b] [&_button]:text-white [&_button]:[text-shadow:1px_1px_0_#3f3f3f] [&_button]:shadow-[inset_2px_2px_0_0_#ffffff66,inset_-2px_-2px_0_0_#00000066,2px_2px_0_0_#000] [&_button]:hover:bg-[#9d9d9d] [&_button]:active:translate-y-[1px]`}
 					>
-						<AuthSection 
-							authenticated={isAuthenticated} 
-							email={session?.user?.email} 
+						<AuthSection
+							authenticated={isAuthenticated}
+							email={session?.user?.email}
 						/>
 					</MotionDiv>
 				</section>

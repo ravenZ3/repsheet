@@ -7,7 +7,8 @@
   "host_permissions": [
     "https://leetcode.com/*",
     "https://codeforces.com/*",
-    "https://repsheet.vercel.app/*"
+    "https://repsheet.vercel.app/*",
+    "http://localhost:3000/*"
   ],
   "background": {
     "scripts": ["src/background.js"]

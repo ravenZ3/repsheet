@@ -1,35 +1,100 @@
 'use client';
 
 import Link from 'next/link';
-import { Target } from 'lucide-react';
+import { useRef } from 'react';
+import { Silkscreen } from 'next/font/google';
 import type { FocusChip } from '@/lib/focusChips';
+
+const pixelFont = Silkscreen({ weight: ["400", "700"], subsets: ["latin"], variable: "--font-pixel" });
+
+// Matches the "Minecraft panel" look used for the platform toggles and
+// stat tiles elsewhere on the dashboard (DashboardCharts.tsx MC_PANEL).
+const MC_PANEL = "rounded-none bg-[#8b8b8b] shadow-[inset_2px_2px_0_0_#ffffff66,inset_-2px_-2px_0_0_#00000066,2px_2px_0_0_#000]";
+
+// Drags past this many pixels count as a scroll gesture, not a click — lets
+// mouse users drag the row without accidentally following a chip's link.
+const DRAG_CLICK_THRESHOLD = 5;
 
 /**
  * Renders saved focus tags as one-tap launch chips. Used on both the dashboard
  * and the review page. Renders nothing when there are no chips.
  */
 export default function FocusChips({ chips }: { chips: FocusChip[] }) {
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const dragState = useRef<{ startX: number; startScrollLeft: number; moved: boolean } | null>(null);
+
   if (!chips || chips.length === 0) return null;
 
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    const el = scrollerRef.current;
+    if (!el || el.scrollWidth <= el.clientWidth) return;
+    // Mouse wheels only report vertical delta; redirect it to horizontal
+    // scroll so the row responds to a plain scroll wheel, not just a
+    // horizontal trackpad gesture.
+    el.scrollLeft += e.deltaY;
+    e.preventDefault();
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    dragState.current = { startX: e.clientX, startScrollLeft: el.scrollLeft, moved: false };
+    el.setPointerCapture(e.pointerId);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = scrollerRef.current;
+    const drag = dragState.current;
+    if (!el || !drag) return;
+    const dx = e.clientX - drag.startX;
+    if (Math.abs(dx) > DRAG_CLICK_THRESHOLD) drag.moved = true;
+    el.scrollLeft = drag.startScrollLeft - dx;
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    scrollerRef.current?.releasePointerCapture(e.pointerId);
+    dragState.current = null;
+  };
+
+  const handleChipClickCapture = (e: React.MouseEvent) => {
+    if (dragState.current?.moved) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  };
+
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="inline-flex items-center gap-1 text-[11px] uppercase tracking-wide text-gray-400 dark:text-[#666]">
-        <Target className="w-3.5 h-3.5" />
+    <div className={`${pixelFont.variable} flex items-center gap-2 min-w-0`}>
+      <span className="inline-flex items-center gap-1.5 text-[10px] [font-family:var(--font-pixel)] uppercase tracking-wide text-gray-400 dark:text-[#888] flex-shrink-0">
+        <span className="relative inline-flex items-center justify-center w-2.5 h-2.5 border-2 border-current flex-shrink-0">
+          <span className="w-1 h-1 bg-current" />
+        </span>
         Focus
       </span>
-      {chips.map((chip) => (
-        <Link
-          key={`${chip.kind}:${chip.label}`}
-          href={chip.href}
-          className={`inline-flex items-center rounded-[20px] px-3 py-1 text-[12px] font-medium border transition-colors ${
-            chip.kind === 'pattern'
-              ? 'border-purple-500/30 bg-purple-500/10 text-purple-600 dark:text-purple-300 hover:bg-purple-500/20'
-              : 'border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-300 hover:bg-blue-500/20'
-          }`}
-        >
-          {chip.label}
-        </Link>
-      ))}
+      <div
+        ref={scrollerRef}
+        className="no-scrollbar flex items-center gap-2 overflow-x-auto cursor-grab active:cursor-grabbing"
+        onWheel={handleWheel}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerLeave={handlePointerUp}
+        onClickCapture={handleChipClickCapture}
+      >
+        {chips.map((chip) => (
+          <Link
+            key={`${chip.kind}:${chip.label}`}
+            href={chip.href}
+            draggable={false}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] [font-family:var(--font-pixel)] tracking-wide text-white transition-colors whitespace-nowrap flex-shrink-0 select-none ${MC_PANEL} hover:bg-[#9d9d9d]`}
+          >
+            <span
+              className={`w-1.5 h-1.5 flex-shrink-0 ${chip.kind === 'pattern' ? 'bg-[#1F8ACB]' : 'bg-[#FFA116]'}`}
+            />
+            {chip.label}
+          </Link>
+        ))}
+      </div>
     </div>
   );
 }

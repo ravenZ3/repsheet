@@ -5,7 +5,17 @@ import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { useSession, signIn, signOut } from 'next-auth/react';
 import { Loader2, MenuIcon, X } from 'lucide-react'; // Import Menu and X icons
+import { Silkscreen } from 'next/font/google';
 import SettingsDialog from './SettingsDialog';
+
+const pixelFont = Silkscreen({ weight: '400', subsets: ['latin'] });
+
+// "Minecraft panel" look used across the dashboard (platform toggles, stat
+// tiles, focus chips) — kept consistent here instead of the generic
+// rounded/shadow mobile menu.
+const MC_PANEL = "rounded-none bg-[#8b8b8b] shadow-[inset_2px_2px_0_0_#ffffff66,inset_-2px_-2px_0_0_#00000066,2px_2px_0_0_#000]";
+const MC_PANEL_RECESSED = "rounded-none bg-[#3a3a3a] shadow-[inset_-2px_-2px_0_0_#ffffff33,inset_2px_2px_0_0_#00000080,2px_2px_0_0_#000]";
+
 export default function Navbar() {
   const pathname = usePathname();
   const { status } = useSession();
@@ -25,33 +35,34 @@ export default function Navbar() {
   const linkClass = (path: string, primary = false) => {
     if (primary) {
       return `block px-4 py-1.5 rounded-lg text-[14px] font-medium transition-all ${pathname === path
-          ? 'bg-gray-900 text-white dark:bg-white dark:text-black shadow-sm'
-          : 'bg-gray-100 text-gray-900 hover:bg-gray-200 dark:bg-white/[0.08] dark:text-[rgba(255,255,255,0.9)] dark:hover:bg-white dark:hover:text-black'
+          ? 'bg-primary text-primary-foreground shadow-sm'
+          : 'bg-muted text-foreground hover:bg-accent'
         }`;
     }
     return `block px-3 py-1.5 rounded-md text-[14px] font-medium transition-colors ${pathname === path
-        ? 'text-gray-900 dark:text-[rgba(255,255,255,0.9)]'
-        : 'text-gray-500 dark:text-[#888] hover:text-gray-900 dark:hover:text-[rgba(255,255,255,0.9)]'
+        ? 'text-foreground'
+        : 'text-muted-foreground hover:text-foreground'
       }`;
   };
 
   const mobileLinkClass = (path: string) =>
-    `w-full text-left px-4 py-3 rounded-md text-base transition-colors hover:bg-gray-200 dark:hover:bg-gray-700 ${pathname === path
-      ? 'font-bold text-blue-600 dark:text-blue-400 bg-gray-100 dark:bg-gray-800'
-      : 'text-gray-700 dark:text-gray-300'
+    `${pixelFont.className} w-full text-left px-4 py-3 text-[11px] tracking-wide uppercase text-white transition-colors ${pathname === path ? MC_PANEL_RECESSED : `${MC_PANEL} hover:bg-[#9d9d9d]`
     }`;
 
   return (
-    <nav className="bg-white dark:bg-black/50 backdrop-blur-sm border-b border-gray-200 dark:border-gray-800 sticky top-0 z-50">
+    <nav className="bg-background/80 backdrop-blur-sm border-b border-border sticky top-0 z-50">
       <div className="max-w-4xl mx-auto flex justify-between items-center px-4 py-3">
-        <Link href="/" className="text-lg font-bold text-gray-900 dark:text-gray-100">
+        <Link href="/" className={`${pixelFont.className} text-base text-foreground`}>
           RepSheet
         </Link>
 
         {/* Mobile menu button, visible only on smaller screens */}
         <div className="md:hidden">
-          <button onClick={toggleMenu} className="p-2 text-gray-700 dark:text-gray-300 focus:outline-none">
-            {isMenuOpen ? <X size={27} /> : <MenuIcon size={24} />}
+          <button
+            onClick={toggleMenu}
+            className={`p-2 text-white focus:outline-none active:translate-y-px ${isMenuOpen ? MC_PANEL_RECESSED : MC_PANEL}`}
+          >
+            {isMenuOpen ? <X size={22} /> : <MenuIcon size={22} />}
           </button>
         </div>
 
@@ -59,7 +70,7 @@ export default function Navbar() {
         <div className="hidden md:flex items-center gap-4">
           {status === 'loading' && (
             <div className="flex items-center justify-center w-20">
-              <Loader2 className="w-5 h-5 animate-spin text-gray-500" />
+              <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
             </div>
           )}
 
@@ -73,13 +84,13 @@ export default function Navbar() {
 
               <Link href="/review" className={linkClass('/review', true)}>Review</Link>
 
-              <div className="h-4 w-px bg-gray-200 dark:bg-white/[0.1] mx-3" aria-hidden="true" />
+              <div className="h-4 w-px bg-border mx-3" aria-hidden="true" />
 
               <div className="flex items-center gap-2">
                 <SettingsDialog />
                 <button
                   onClick={() => signOut({ callbackUrl: '/' })}
-                  className="px-3 py-1.5 text-[14px] font-medium text-gray-400 hover:text-gray-900 dark:text-[#888] dark:hover:text-[rgba(255,255,255,0.9)] transition-colors rounded-md"
+                  className="px-3 py-1.5 text-[14px] font-medium text-muted-foreground hover:text-foreground transition-colors rounded-md"
                 >
                   Log out
                 </button>
@@ -90,7 +101,7 @@ export default function Navbar() {
           {status === 'unauthenticated' && (
             <button
               onClick={() => signIn()}
-              className="px-3 py-2 text-[14px] font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 transition-colors"
+              className="px-3 py-2 text-[14px] font-medium bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
             >
               Sign In
             </button>
@@ -98,47 +109,58 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Mobile-only collapsible menu */}
+      {/* Mobile-only collapsible menu — rendered as a Minecraft-style inventory
+          panel (stone frame, chunky blocky buttons) to match the rest of the
+          app's pixel-art UI instead of a generic rounded dropdown. */}
       {isMenuOpen && (
-        <div className="md:hidden absolute left-0 right-0 top-full z-[60] flex flex-col items-start px-4 pt-3 pb-6 space-y-2 border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-black shadow-lg">
-          {status === 'loading' && (
-            <div className="w-full py-4 text-center">
-              <Loader2 className="mx-auto w-6 h-6 animate-spin text-gray-500" />
-            </div>
-          )}
-
-          {status === 'authenticated' && (
-            <>
-              <Link href="/dashboard" onClick={toggleMenu} className={mobileLinkClass('/dashboard')}>Dashboard</Link>
-              <Link href="/problems" onClick={toggleMenu} className={mobileLinkClass('/problems')}>Problems</Link>
-              {showPatterns && <Link href="/patterns" onClick={toggleMenu} className={mobileLinkClass('/patterns')}>Patterns</Link>}
-              <Link href="/review" onClick={toggleMenu} className={`w-full text-left px-4 py-3 rounded-lg text-base font-bold transition-all bg-blue-100 text-blue-700 dark:bg-blue-600/20 dark:text-blue-400`}>Review</Link>
-              <div className="w-full flex justify-start pl-1 pt-4 border-t border-gray-100 dark:border-gray-800">
-                <SettingsDialog />
+        <div className="md:hidden absolute left-2 right-2 top-full z-[60] mt-2 bg-[#2b2b2b] border-4 border-black shadow-[4px_4px_0_0_#000]">
+          <div className="flex flex-col gap-1.5 p-2">
+            {status === 'loading' && (
+              <div className="w-full py-4 text-center">
+                <Loader2 className="mx-auto w-6 h-6 animate-spin text-white" />
               </div>
+            )}
+
+            {status === 'authenticated' && (
+              <>
+                <Link href="/dashboard" onClick={toggleMenu} className={mobileLinkClass('/dashboard')}>Dashboard</Link>
+                <Link href="/problems" onClick={toggleMenu} className={mobileLinkClass('/problems')}>Problems</Link>
+                {showPatterns && <Link href="/patterns" onClick={toggleMenu} className={mobileLinkClass('/patterns')}>Patterns</Link>}
+                <Link
+                  href="/review"
+                  onClick={toggleMenu}
+                  className={`${pixelFont.className} w-full text-left px-4 py-3 text-[11px] tracking-wide uppercase text-black transition-all bg-[#ffd84d] shadow-[inset_2px_2px_0_0_#ffffffaa,inset_-2px_-2px_0_0_#00000066,2px_2px_0_0_#000] hover:bg-[#ffe27a]`}
+                >
+                  ★ Review
+                </Link>
+                <div className="w-full border-t-2 border-dashed border-[#555] my-1" aria-hidden="true" />
+                <div className="w-full flex justify-start">
+                  <SettingsDialog />
+                </div>
+                <button
+                  onClick={() => {
+                    toggleMenu();
+                    signOut({ callbackUrl: '/' });
+                  }}
+                  className={`${pixelFont.className} w-full text-left px-4 py-3 text-[11px] tracking-wide uppercase text-white transition-colors bg-[#7a2b2b] shadow-[inset_2px_2px_0_0_#ffffff33,inset_-2px_-2px_0_0_#00000066,2px_2px_0_0_#000] hover:bg-[#8e3333]`}
+                >
+                  Sign Out
+                </button>
+              </>
+            )}
+
+            {status === 'unauthenticated' && (
               <button
                 onClick={() => {
                   toggleMenu();
-                  signOut({ callbackUrl: '/' });
+                  signIn();
                 }}
-                className="w-full text-left px-4 py-3 text-sm font-semibold uppercase tracking-wider text-gray-500 hover:text-red-500 transition-colors"
+                className={`${pixelFont.className} w-full text-left px-4 py-3 text-[11px] tracking-wide uppercase text-black bg-[#ffd84d] shadow-[inset_2px_2px_0_0_#ffffffaa,inset_-2px_-2px_0_0_#00000066,2px_2px_0_0_#000] hover:bg-[#ffe27a] transition-all`}
               >
-                Sign Out
+                Sign In
               </button>
-            </>
-          )}
-
-          {status === 'unauthenticated' && (
-            <button
-              onClick={() => {
-                toggleMenu();
-                signIn();
-              }}
-              className="w-full text-left px-4 py-3 text-base font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 transition-colors"
-            >
-              Sign In
-            </button>
-          )}
+            )}
+          </div>
         </div>
       )}
     </nav>
