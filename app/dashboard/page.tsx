@@ -7,6 +7,7 @@ import { redirect } from "next/navigation"
 import DashboardCharts from "@/components/DashboardCharts"
 import OnboardingPanel from "@/components/OnboardingPanel"
 import FocusChips from "@/components/FocusChips"
+import LightningMage from "@/components/LightningMage"
 import { resolveFocusChips } from "@/lib/focusChips"
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ platform?: string }> }) {
@@ -179,6 +180,34 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 				</div>
 			)}
 			<DashboardCharts data={data} progress={progress} />
+
+			{/* Decorative plant row — CC0 pixel-art sprites (ARoachIFoundOnMyPillow, OpenGameArt).
+			    The clipping box only wraps the (fixed, non-overflowing) plant
+			    images — LightningMage sits outside it so its sprite, which can
+			    poke above the row during a jump, never gets clipped. */}
+			<div className="relative pt-4 pb-2" aria-hidden="true">
+				<div className="flex items-end justify-center gap-1 overflow-x-hidden">
+					{Array.from({ length: 16 }).map((_, i) => (
+						<img
+							key={i}
+							src={PLANT_SPRITES[i % PLANT_SPRITES.length]}
+							alt=""
+							width={24}
+							height={24}
+							style={{ imageRendering: "pixelated" }}
+							className="w-6 h-6 opacity-80"
+						/>
+					))}
+				</div>
+				<LightningMage />
+			</div>
 		</div>
 	)
 }
+
+const PLANT_SPRITES = [
+	"/textures/plants/grass_tall.png",
+	"/textures/plants/fern.png",
+	"/textures/plants/monstera.png",
+	"/textures/plants/grass_tall_flowering.png",
+]
