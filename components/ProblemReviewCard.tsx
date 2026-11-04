@@ -1,15 +1,23 @@
 "use client"
 import React, { useState, useCallback, useMemo } from "react"
-import { Button } from "@/components/ui/button"
 import { motion, AnimatePresence } from "framer-motion"
 import { Check, Loader, Calendar, Repeat, Link as LinkIcon, Chart, Star } from "pixelarticons/react"
 import { Silkscreen } from "next/font/google"
 import { toast } from "sonner"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import type { Problem } from "@prisma/client"
 import { Difficulty } from "@prisma/client"
 
 const pixelFont = Silkscreen({ weight: ["400", "700"], subsets: ["latin"] })
+
+// White-to-dark gradient, one circle per FSRS rating — darker reads as
+// "you struggled more," matching Again (1) being the worst outcome and
+// Easy (4) the best, so the gradient direction tracks felt difficulty.
+const RATING_OPTIONS = [
+	{ value: 1, label: "Again (Forgot)", bg: "#262626", text: "#ffffff" },
+	{ value: 2, label: "Hard", bg: "#737373", text: "#ffffff" },
+	{ value: 3, label: "Good", bg: "#d4d4d4", text: "#1a1a1a" },
+	{ value: 4, label: "Easy", bg: "#ffffff", text: "#1a1a1a" },
+] as const
 
 interface ProblemReviewCardProps {
 	problem: Problem
@@ -21,48 +29,41 @@ interface ProblemReviewCardProps {
 }
 
 export default React.memo(function ProblemReviewCard({ problem, onUpdate, isSelected, isCompressed, onSelect, queueLabel }: ProblemReviewCardProps) {
-	const [rating, setRating] = useState<string>("")
+	const [showOptions, setShowOptions] = useState(false)
+	const [selectedRating, setSelectedRating] = useState<number | null>(null)
 	const [submitting, setSubmitting] = useState(false)
 	const [isVisible, setIsVisible] = useState(true)
 	const [isStarred, setIsStarred] = useState(problem.isStarred)
 
-	const difficultyStyle = useMemo(() => {
-		switch (problem.difficulty) {
-			case Difficulty.Easy:
-				return { color: "text-green-600 dark:text-emerald-400", bg: "border-green-200 dark:border-emerald-500/20 dark:bg-emerald-500/[0.04]" }
-			case Difficulty.Medium:
-				return { color: "text-yellow-600 dark:text-amber-400", bg: "border-yellow-200 dark:border-amber-500/20 dark:bg-amber-500/[0.04]" }
-			case Difficulty.Hard:
-				return { color: "text-red-500 dark:text-rose-400", bg: "border-red-500/40 dark:border-rose-500/20 dark:bg-rose-500/[0.04]" }
-			default:
-				return { color: "text-gray-600 dark:text-[#888]", bg: "border-gray-200 dark:border-white/10 dark:bg-white/[0.02]" }
-		}
-	}, [problem.difficulty])
+	// Same Minecraft item-rarity colors used on the Patterns/Dashboard pages
+	// (DIFF_COLOR), so difficulty reads the same pixel-game palette everywhere.
+	const diffPixelColor =
+		problem.difficulty === Difficulty.Easy
+			? "text-[#55ff55]"
+			: problem.difficulty === Difficulty.Medium
+			? "text-[#5555ff] dark:text-[#8888ff]"
+			: "text-[#aa00aa] dark:text-[#dd66dd]"
 
 	const handleReview = useCallback(async () => {
-		if (!rating) {
-			toast.error("Please select a difficulty rating to proceed.")
-			return
-		}
+		if (!selectedRating) return
 		setSubmitting(true)
 		try {
 			const response = await fetch("/review/mark", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ id: problem.id, rating: Number(rating) }),
+				body: JSON.stringify({ id: problem.id, rating: selectedRating }),
 			})
 			if (!response.ok) throw new Error("Failed to mark review.")
 			const updatedProblem = await response.json()
 			toast.success(`"${problem.name}" reviewed!`)
 			setIsVisible(false)
 			onUpdate?.(problem.id, updatedProblem, true)
-			setRating("")
 		} catch (err) {
 			toast.error(err instanceof Error ? err.message : "An unknown error occurred.")
 		} finally {
 			setSubmitting(false)
 		}
-	}, [problem.id, problem.name, rating, onUpdate])
+	}, [problem.id, problem.name, selectedRating, onUpdate])
 
 	const retrievability = useMemo(() => {
 		if (!problem.lastReview || !problem.stability) return null
@@ -117,27 +118,30 @@ export default React.memo(function ProblemReviewCard({ problem, onUpdate, isSele
 					)}
 					<div
                         onClick={handleCardClick}
-                        className={`rounded-[14px] transition-all duration-300 p-3.5 flex flex-col justify-between gap-2.5 cursor-pointer relative overflow-hidden backdrop-blur-xl ${!isCompressed ? 'md:flex-row md:items-center md:gap-4' : ''} ${isSelected ? 'bg-white dark:bg-white/[0.08] border-gray-300 dark:border-white/[0.15] shadow-md border-l-[3px] border-l-red-500/50 ring-1 ring-red-500/10' : 'bg-white dark:bg-white/[0.04] border border-gray-200 dark:border-white/[0.06] shadow-sm hover:shadow-md hover:border-gray-300 dark:hover:border-white/[0.15] dark:hover:bg-white/[0.08] border-l-[1px]'}`}
+                        className={`rounded-[14px] transition-all duration-300 p-3 sm:p-3.5 flex flex-col justify-between gap-1.5 sm:gap-2.5 cursor-pointer relative overflow-hidden backdrop-blur-xl ${!isCompressed ? 'md:flex-row md:items-center md:gap-4' : ''} ${isSelected ? 'bg-white dark:bg-white/[0.08] border-gray-300 dark:border-white/[0.15] shadow-md border-l-[3px] border-l-red-500/50 ring-1 ring-red-500/10' : 'bg-white dark:bg-white/[0.04] border border-gray-200 dark:border-white/[0.06] shadow-sm hover:shadow-md hover:border-gray-300 dark:hover:border-white/[0.15] dark:hover:bg-white/[0.08] border-l-[1px]'}`}
                     >
 						{isSelected && <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-white/[0.15] to-transparent mix-blend-overlay pointer-events-none" />}
 						
 						{/* Left Side: Detail stack */}
-						<div className="flex-1 min-w-0 flex flex-col gap-1.5">
+						<div className="flex-1 min-w-0 flex flex-col gap-1 sm:gap-1.5">
 							{/* Top row: Title and Badges */}
-							<div className="flex flex-wrap items-center gap-3">
+							<div className="flex items-center justify-between gap-3">
 								<a
 									href={problem.link || "#"}
 									target="_blank"
 									rel="noopener noreferrer"
-									className={`font-medium tracking-tight text-gray-900 dark:text-[rgba(255,255,255,0.95)] hover:text-black dark:hover:text-white transition-colors inline-flex items-center gap-2 ${isCompressed ? 'text-[13px]' : 'text-[14px]'}`}
+									className={`min-w-0 font-medium tracking-tight text-gray-900 dark:text-[rgba(255,255,255,0.95)] hover:text-black dark:hover:text-white transition-colors inline-flex items-center gap-2 truncate ${isCompressed ? 'text-[13px]' : 'text-[14px]'}`}
 								>
-									{problem.name}
-									{problem.link && <LinkIcon className="w-3.5 h-3.5 text-gray-400 dark:text-[#888]" />}
+									<span className="truncate">{problem.name}</span>
+									{problem.link && <LinkIcon className="w-3.5 h-3.5 text-gray-400 dark:text-[#888] shrink-0" />}
 								</a>
+								<span className={`${pixelFont.className} text-[11px] tracking-wide shrink-0 ${diffPixelColor}`}>
+									{problem.difficulty}
+								</span>
 							</div>
 
                             {!isCompressed && problem.category.length > 0 && (
-                                <div className="flex flex-wrap gap-1.5">
+                                <div className="hidden sm:flex flex-wrap gap-1.5">
                                     {problem.category.map((cat) => (
                                         <span key={cat} className="text-[10px] font-medium px-2 py-0.5 rounded-full border border-gray-200 dark:border-white/[0.08] text-gray-500 dark:text-[#888] bg-gray-50 dark:bg-white/[0.03] whitespace-nowrap">
                                             {cat}
@@ -149,24 +153,22 @@ export default React.memo(function ProblemReviewCard({ problem, onUpdate, isSele
 							{/* Separator Line */}
 							<div className="w-full h-px bg-gray-100 dark:bg-white/[0.06]" />
 
-							<div className="flex flex-wrap items-center justify-between gap-2 text-[12px] font-medium text-gray-500 dark:text-[#888]">
-								<div className="flex items-center gap-4">
-									<div className="flex items-center gap-1.5" title="Next Review Date">
-										<Calendar className="w-3.5 h-3.5 opacity-70" />
-										<span>{formatDate(problem.nextReviewDate)}</span>
-									</div>
-									<div className="flex items-center gap-1.5" title="Total Reviews Done">
-										<Repeat className="w-3.5 h-3.5 opacity-70" />
-										<span>{problem.reviewCount ?? 0} Reviews</span>
-									</div>
-                                    {retrievability !== null && (
-                                        <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400/90 font-bold" title="Memory Retrievability">
-                                            <Chart className="w-3.5 h-3.5" />
-                                            <span>{retrievability}% Mem</span>
-                                        </div>
-                                    )}
+							<div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] font-medium text-gray-500 dark:text-[#888]">
+								<div className="flex items-center gap-1.5" title="Next Review Date">
+									<Calendar className="w-3.5 h-3.5 opacity-70" />
+									<span>{formatDate(problem.nextReviewDate)}</span>
 								</div>
-								
+								<div className="flex items-center gap-1.5" title="Total Reviews Done">
+									<Repeat className="w-3.5 h-3.5 opacity-70" />
+									<span>{problem.reviewCount ?? 0} Reviews</span>
+								</div>
+                                {retrievability !== null && (
+                                    <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400/90 font-bold" title="Memory Retrievability">
+                                        <Chart className="w-3.5 h-3.5" />
+                                        <span>{retrievability}% Mem</span>
+                                    </div>
+                                )}
+
 								{/* Left side aligned Badges for mobile, or if compressed */}
 								<div className={`${!isCompressed ? 'md:hidden' : ''} flex items-center gap-2`}>
 									{problem.isStuck && (
@@ -174,9 +176,6 @@ export default React.memo(function ProblemReviewCard({ problem, onUpdate, isSele
 											Stuck
 										</div>
 									)}
-									<div className={`px-2.5 py-0.5 border rounded-full text-[11px] font-medium tracking-wide ${difficultyStyle.bg} ${difficultyStyle.color}`}>
-										{problem.difficulty}
-									</div>
 									{problem.platformRating && (
 										<div className="px-2 py-0.5 rounded-[6px] text-[10px] font-bold border border-[#2B73FF]/30 bg-[#2B73FF]/10 text-[#2B73FF] dark:border-[#2B73FF]/40 dark:bg-[#2B73FF]/20 dark:text-[#5F9CFF] font-mono tracking-wide">
 											{problem.platformRating}
@@ -188,18 +187,15 @@ export default React.memo(function ProblemReviewCard({ problem, onUpdate, isSele
 
 						{/* Right Side: Status Badges and Actions */}
 						<div className={`flex flex-col items-end justify-between gap-2 self-stretch ${!isCompressed ? 'md:w-auto' : 'w-full'}`}>
-							
+
 							{/* Badges on Desktop */}
-                            {!isCompressed && (
+                            {!isCompressed && (problem.isStuck || problem.platformRating) && (
 							    <div className="hidden md:flex items-center gap-2.5">
 								    {problem.isStuck && (
 									    <div className="px-2.5 py-0.5 border rounded-full text-[11px] font-medium tracking-wide bg-red-50 dark:bg-rose-500/[0.04] border-red-200 dark:border-rose-500/20 text-red-600 dark:text-rose-400">
 										    Stuck
 									    </div>
 								    )}
-								    <div className={`px-2.5 py-0.5 border rounded-full text-[11px] font-medium tracking-wide bg-transparent ${difficultyStyle.bg} ${difficultyStyle.color}`}>
-									    {problem.difficulty}
-								    </div>
 									{problem.platformRating && (
 										<div className="px-2 py-0.5 rounded-[6px] text-[10px] font-bold border border-[#2B73FF]/30 bg-[#2B73FF]/10 text-[#2B73FF] dark:border-[#2B73FF]/40 dark:bg-[#2B73FF]/20 dark:text-[#5F9CFF] font-mono tracking-wide">
 											{problem.platformRating}
@@ -209,7 +205,7 @@ export default React.memo(function ProblemReviewCard({ problem, onUpdate, isSele
                             )}
 
 							{/* Action Control */}
-							<div className={`flex items-center gap-2.5 w-full justify-end mt-auto ${!isCompressed ? 'md:w-auto' : ''}`}>
+							<div className={`flex items-center gap-2 w-full mt-auto ${!isCompressed ? 'md:w-auto' : ''}`}>
 								<button
 									onClick={handleStarToggle}
 									className="p-1.5 rounded-full hover:bg-gray-100 dark:hover:bg-white/[0.08] transition-colors shrink-0"
@@ -217,24 +213,46 @@ export default React.memo(function ProblemReviewCard({ problem, onUpdate, isSele
 								>
 									<Star className={`w-4 h-4 transition-colors ${isStarred ? "fill-yellow-400 text-yellow-400" : "text-gray-400 dark:text-[#555]"}`} />
 								</button>
-								<Select value={rating} onValueChange={setRating} disabled={submitting}>
-									<SelectTrigger className={`bg-white dark:bg-white/[0.04] border-gray-200 dark:border-white/[0.08] shadow-sm text-[13px] font-medium dark:text-[rgba(255,255,255,0.9)] focus:ring-0 ${isCompressed ? 'flex-1 h-8' : 'w-[140px] md:w-[150px] h-9'}`} aria-label="Select review rating">
-										<SelectValue placeholder="How hard?" />
-									</SelectTrigger>
-									<SelectContent className="dark:bg-[#111] dark:border-white/[0.08] text-[13px] dark:text-[rgba(255,255,255,0.9)]">
-										<SelectItem value="1">Again (Forgot)</SelectItem>
-										<SelectItem value="2">Hard</SelectItem>
-										<SelectItem value="3">Good</SelectItem>
-										<SelectItem value="4">Easy</SelectItem>
-									</SelectContent>
-								</Select>
-								<Button
+
+								{showOptions && selectedRating && (
+									<span className={`${pixelFont.className} flex-1 min-w-0 truncate text-[10px] tracking-wide text-gray-500 dark:text-[#aaa]`}>
+										{RATING_OPTIONS.find((o) => o.value === selectedRating)?.label}
+									</span>
+								)}
+
+								{!showOptions ? (
+									<button
+										type="button"
+										onClick={(e) => { e.stopPropagation(); setShowOptions(true) }}
+										className={`${pixelFont.className} bg-white dark:bg-white/[0.04] border border-gray-200 dark:border-white/[0.08] shadow-sm text-[11px] tracking-wide text-gray-700 dark:text-[rgba(255,255,255,0.9)] rounded-md flex-1 h-8 hover:border-gray-300 dark:hover:border-white/[0.15] transition-colors ${isCompressed ? '' : 'md:flex-none md:w-[150px] md:h-9'}`}
+									>
+										HOW HARD?
+									</button>
+								) : (
+									<div className={`flex items-center gap-1.5 sm:gap-2 shrink-0 ${!selectedRating ? 'flex-1 justify-end' : ''}`}>
+										{RATING_OPTIONS.map((opt) => (
+											<button
+												key={opt.value}
+												type="button"
+												disabled={submitting}
+												onClick={(e) => { e.stopPropagation(); setSelectedRating(opt.value) }}
+												title={opt.label}
+												style={{ backgroundColor: opt.bg, color: opt.text }}
+												className={`${pixelFont.className} w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-[13px] shrink-0 border transition-transform active:scale-90 disabled:opacity-50 disabled:cursor-not-allowed ${selectedRating === opt.value ? 'border-blue-500 ring-2 ring-blue-500/50 scale-110' : 'border-black/10'}`}
+											>
+												{opt.value}
+											</button>
+										))}
+									</div>
+								)}
+
+								<button
 									onClick={handleReview}
-									disabled={submitting || !rating}
-									className={`p-0 bg-gray-900 text-white hover:bg-black dark:bg-white dark:text-black dark:hover:bg-white/90 shadow-sm transition-all active:scale-95 shrink-0 hover:shadow-md ${isCompressed ? 'h-8 w-8 rounded-md' : 'h-9 w-9 rounded-md'}`}
+									disabled={submitting || !selectedRating}
+									className={`p-0 flex items-center justify-center bg-gray-900 text-white hover:bg-black dark:bg-white dark:text-black dark:hover:bg-white/90 shadow-sm transition-all active:scale-95 shrink-0 hover:shadow-md rounded-md h-8 w-8 disabled:opacity-40 disabled:pointer-events-none ${isCompressed ? '' : 'md:h-9 md:w-9'}`}
 								>
 									{submitting ? <Loader className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-4 h-4" />}
-								</Button>
+								</button>
 							</div>
 						</div>
 
