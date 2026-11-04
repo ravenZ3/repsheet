@@ -7,6 +7,12 @@ export interface MatchableProblem {
   platform: string | null
   nextReviewDate: Date | null
   lastRating: number | null
+  isStarred: boolean
+}
+
+export interface PatternProgressLike {
+  nextReviewDate: Date | null
+  lastRating: number | null
 }
 
 const SLUG_RE = /leetcode\.com\/problems\/([^/?#]+)/
@@ -36,6 +42,27 @@ export function buildProblemIndex(problems: MatchableProblem[]): {
   return { bySlug, byName }
 }
 
+/**
+ * Reverse of the catalog->Problem lookup buildPatternView does: given one
+ * solved problem, which catalog pattern(s) does it belong to. A problem can
+ * match more than one pattern if the same slug/name is listed under several
+ * pattern buckets in the catalog — all matches are returned so a review
+ * credits every pattern it's genuine recall evidence for.
+ */
+export function findPatternsForProblem(
+  catalog: Catalog,
+  problem: Pick<MatchableProblem, "link" | "name">
+): string[] {
+  const slug = extractLeetcodeSlug(problem.link)
+  const nameKey = normalizeName(problem.name)
+  const ids: string[] = []
+  for (const pat of catalog.patterns) {
+    const hit = pat.problems.some((cp) => (slug && cp.slug === slug) || normalizeName(cp.name) === nameKey)
+    if (hit) ids.push(pat.id)
+  }
+  return ids
+}
+
 export interface CatalogProblemView {
   name: string
   slug: string
@@ -60,6 +87,7 @@ export interface PatternView {
 export function buildPatternView(
   catalog: Catalog,
   problems: MatchableProblem[],
+  patternProgress: Map<string, PatternProgressLike>,
   now: Date
 ): PatternView[] {
   const { bySlug, byName } = buildProblemIndex(problems)
@@ -69,13 +97,20 @@ export function buildPatternView(
     let due = 0
     let struggling = 0
 
+    // Non-starred problems no longer carry their own FSRS state (that's on
+    // PatternProgress now); a starred match keeps its individually-tracked
+    // due/struggling flag regardless of the pattern's aggregate state.
+    const progress = patternProgress.get(pat.id)
+    const patternDue = progress?.nextReviewDate != null && progress.nextReviewDate <= now
+    const patternStruggling = progress?.lastRating === 1
+
     const views: CatalogProblemView[] = pat.problems.map((cp) => {
       const match = bySlug.get(cp.slug) ?? byName.get(normalizeName(cp.name)) ?? null
       if (!match) {
         return { ...cp, status: "not-solved", due: false, struggling: false, problemId: null }
       }
-      const isDue = match.nextReviewDate != null && match.nextReviewDate <= now
-      const isStruggling = match.lastRating === 1
+      const isDue = match.isStarred ? match.nextReviewDate != null && match.nextReviewDate <= now : patternDue
+      const isStruggling = match.isStarred ? match.lastRating === 1 : patternStruggling
       solved++
       if (isDue) due++
       if (isStruggling) struggling++

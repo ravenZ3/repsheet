@@ -23,6 +23,14 @@ export interface PracticeSuggestion {
 	difficulty: string
 }
 
+// Labels which lane a queue item came from — a pattern's representative
+// problem vs. an individually-tracked starred problem. Keyed by problem id;
+// a plain record (not a Map) since this crosses the server/client boundary.
+export interface QueueMeta {
+	kind: "pattern" | "starred"
+	patternName?: string
+}
+
 interface ReviewPageContentProps {
 	problems: Problem[]
 	reviewedToday: number
@@ -31,6 +39,7 @@ interface ReviewPageContentProps {
     topicFocus?: string
     focusTitle?: string
     suggestions?: PracticeSuggestion[]
+    queueMeta?: Record<string, QueueMeta>
 }
 
 export default function ReviewPageContent({
@@ -41,6 +50,7 @@ export default function ReviewPageContent({
     topicFocus,
     focusTitle,
     suggestions,
+    queueMeta,
 }: ReviewPageContentProps) {
 	// 2. Instantiate the router
 	const router = useRouter()
@@ -109,9 +119,9 @@ export default function ReviewPageContent({
 					{ value: reviewedCount, label: "Reviewed", color: "text-[#55ff55]" },
 					{ value: `+${backlog}`, label: "Backlog", color: backlog > 0 ? "text-[#ff5555]" : "text-white" },
 				].map(({ value, label, color }) => (
-					<div key={label} className={`${MC_PANEL_RECESSED} flex flex-col items-center justify-center min-h-[80px] sm:min-h-[90px] gap-1 px-2 py-2.5`}>
-						<p className={`text-[32px] sm:text-[40px] leading-none ${color}`}>{value}</p>
-						<p className="text-[9px] sm:text-[10px] text-[#aaa] uppercase tracking-wide">{label}</p>
+					<div key={label} className={`${MC_PANEL_RECESSED} flex flex-col items-center justify-center min-h-[48px] sm:min-h-[54px] gap-0.5 px-2 py-1.5`}>
+						<p className={`text-[18px] sm:text-[22px] leading-none ${color}`}>{value}</p>
+						<p className="text-[8px] sm:text-[9px] text-[#aaa] uppercase tracking-wide">{label}</p>
 					</div>
 				))}
 			</div>
@@ -123,16 +133,25 @@ export default function ReviewPageContent({
                 >
 					<ul className="space-y-4">
 						{problems.length > 0 ? (
-							problems.map((problem) => (
-								<ProblemReviewCard
-									key={problem.id}
-									problem={problem}
-                                    isSelected={selectedId === problem.id}
-                                    isCompressed={!!selectedId}
-                                    onSelect={() => setSelectedId(selectedId === problem.id ? null : problem.id)}
-									onUpdate={handleProblemUpdate}
-								/>
-							))
+							problems.map((problem) => {
+								const meta = queueMeta?.[problem.id]
+								const queueLabel = meta
+									? meta.kind === "pattern"
+										? meta.patternName ?? "?"
+										: "Starred"
+									: undefined
+								return (
+									<ProblemReviewCard
+										key={problem.id}
+										problem={problem}
+										isSelected={selectedId === problem.id}
+										isCompressed={!!selectedId}
+										onSelect={() => setSelectedId(selectedId === problem.id ? null : problem.id)}
+										onUpdate={handleProblemUpdate}
+										queueLabel={queueLabel}
+									/>
+								)
+							})
 						) : (
 							<div className="text-center py-16">
 								<img
@@ -223,11 +242,13 @@ export default function ReviewPageContent({
 					<h3 className="text-[13px] font-semibold uppercase tracking-wide text-gray-400 dark:text-[#666] mb-3">
 						Not yet solved · {suggestions.length}
 					</h3>
-					<ul className="space-y-4">
-						{suggestions.map((s) => (
-							<SuggestionCard key={s.url} name={s.name} url={s.url} difficulty={s.difficulty} />
-						))}
-					</ul>
+					<div className="no-scrollbar max-h-[50vh] overflow-y-auto pr-1 border border-gray-200 dark:border-white/[0.08] rounded-[12px] px-4 bg-white dark:bg-white/[0.03]">
+						<ul className="divide-y divide-gray-100 dark:divide-white/[0.05]">
+							{suggestions.map((s) => (
+								<SuggestionCard key={s.url} name={s.name} url={s.url} difficulty={s.difficulty} />
+							))}
+						</ul>
+					</div>
 				</div>
 			)}
 		</div>

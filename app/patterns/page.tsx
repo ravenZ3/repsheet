@@ -16,11 +16,15 @@ export default async function PatternsPage() {
   })
   if (!user?.showPatterns) redirect("/dashboard")
 
-  const problems = await prisma.problem.findMany({
-    where: { userId: session.user.id },
-    select: { id: true, name: true, link: true, platform: true, nextReviewDate: true, lastRating: true },
-  })
+  const [problems, progress] = await Promise.all([
+    prisma.problem.findMany({
+      where: { userId: session.user.id },
+      select: { id: true, name: true, link: true, platform: true, nextReviewDate: true, lastRating: true, isStarred: true },
+    }),
+    prisma.patternProgress.findMany({ where: { userId: session.user.id } }),
+  ])
+  const progressMap = new Map(progress.map((p) => [p.patternId, { nextReviewDate: p.nextReviewDate, lastRating: p.lastRating }]))
 
-  const patterns = buildPatternView(getCatalog(), problems, new Date())
+  const patterns = buildPatternView(getCatalog(), problems, progressMap, new Date())
   return <PatternsClient patterns={patterns} />
 }

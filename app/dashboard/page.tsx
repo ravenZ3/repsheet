@@ -36,14 +36,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 	const thresholdDate = new Date(thresholdTime);
 
 	// Independent reads — fetch in parallel.
-	const [user, problems, reviews] = await Promise.all([
+	const [user, problems, reviews, patternProgress] = await Promise.all([
 		prisma.user.findUnique({
 			where: { id: session.user.id },
 			select: { dailyReviewLimit: true, focusTags: true },
 		}),
 		prisma.problem.findMany({
 			where: baseWhere,
-			select: { id: true, name: true, isStuck: true, difficulty: true, dateSolved: true, nextReviewDate: true, lastReview: true, platform: true, platformRating: true, category: true, fsrsState: true, link: true },
+			select: { id: true, name: true, isStuck: true, difficulty: true, dateSolved: true, nextReviewDate: true, lastReview: true, platform: true, platformRating: true, category: true, fsrsState: true, link: true, isStarred: true },
 		}),
 		prisma.review.findMany({
 			where: {
@@ -52,17 +52,28 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 			},
 			select: { date: true },
 		}),
+		prisma.patternProgress.findMany({
+			where: { userId: session.user.id },
+			select: { nextReviewDate: true, fsrsState: true },
+		}),
 	])
 	const limit = user?.dailyReviewLimit || 20;
 	const focusChips = resolveFocusChips(user?.focusTags ?? []);
 
+	// Due/relearning counts are pattern-granular now (plus starred problems,
+	// which keep individual FSRS tracking) — not one count per bulk-synced
+	// Problem, which is what let the backlog grow unboundedly before.
 	let totalDue = 0;
 	let reviewedToday = 0;
+	let relearningCount = 0;
 
+	for (const pp of patternProgress) {
+		if (pp.nextReviewDate && pp.nextReviewDate <= now) totalDue++;
+		if (pp.fsrsState === 3) relearningCount++;
+	}
 	for (const p of problems) {
-		if (p.nextReviewDate && p.nextReviewDate <= now) {
-			totalDue++;
-		}
+		if (p.isStarred && p.nextReviewDate && p.nextReviewDate <= now) totalDue++;
+		if (p.isStarred && p.fsrsState === 3) relearningCount++;
 		if (p.lastReview && p.lastReview >= todayStart && p.lastReview < todayEnd) {
 			reviewedToday++;
 		}
@@ -78,7 +89,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 		backlog: backlog,
 		daysToClear: daysToClear,
         limit: limit,
-        relearningCount: problems.filter(p => p.fsrsState === 3).length
+        relearningCount
 	};
 
 	const countBy = (key: "difficulty") => {
@@ -169,7 +180,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 			<div className="flex flex-col md:flex-row md:items-baseline md:justify-between px-2">
 				<h1 className="flex items-center gap-2 text-3xl sm:text-4xl lg:text-5xl italic text-gray-900 dark:text-white [font-family:var(--font-playfair)]">
 					Dashboard
-					<img src="/textures/sleepy-cat.gif" alt="" width={48} height={48} className="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 lg:w-14 lg:h-14 not-italic" />
+					<img src="/textures/critters/cat-hummingbird.gif" alt="" width={48} height={48} className="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 lg:w-14 lg:h-14 not-italic" />
 				</h1>
 				<p className="text-gray-500 dark:text-gray-400 font-medium text-sm sm:text-base lg:text-lg mt-1 md:mt-0 tracking-wide">
 					Spaced repetition for competitive programming

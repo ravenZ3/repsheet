@@ -18,7 +18,7 @@ SyntaxHighlighter.registerLanguage("java", java)
 SyntaxHighlighter.registerLanguage("javascript", javascript)
 SyntaxHighlighter.registerLanguage("js", javascript)
 import { Button } from "@/components/ui/button"
-import { Loader2, XIcon, LayoutPanelLeft, SaveIcon, Activity, Check } from "lucide-react"
+import { Loader, Close, Layout, Save, Chart } from "pixelarticons/react"
 import { toast } from "sonner"
 import type { Problem } from "@prisma/client"
 import { ResponsiveContainer, LineChart, Line, YAxis, Tooltip } from "recharts"
@@ -202,12 +202,12 @@ export default function ProblemDetailPanel({ problem, onClose, onUpdate }: Probl
             {/* Header Sticky Strip */}
             <div className="sticky top-0 z-10 flex-shrink-0 p-5 md:p-6 border-b border-gray-100 dark:border-white/[0.05] flex flex-row items-center justify-between dark:bg-[#0a0a0a]/80 bg-white/80 backdrop-blur-xl">
                 <div className="flex items-center gap-3 min-w-0">
-                    <LayoutPanelLeft className="w-4 h-4 text-gray-400 dark:text-[#666] shrink-0" strokeWidth={2} />
+                    <Layout className="w-4 h-4 text-gray-400 dark:text-[#666] shrink-0" />
                     <h2 className="text-lg font-semibold text-gray-900 dark:text-white tracking-tight m-0 line-clamp-1">
                         {problem.name}
                     </h2>
                     {savingNotes
-                        ? <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-500 shrink-0" />
+                        ? <Loader className="w-3.5 h-3.5 animate-spin text-blue-500 shrink-0" />
                         : null}
                 </div>
                 <div className="flex items-center gap-4">
@@ -226,7 +226,7 @@ export default function ProblemDetailPanel({ problem, onClose, onUpdate }: Probl
                         </button>
                     </div>
                     <button onClick={onClose} className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-white/[0.1] text-gray-400 dark:text-[#666] transition-colors">
-                        <XIcon className="w-5 h-5" strokeWidth={2} />
+                        <Close className="w-5 h-5" />
                     </button>
                 </div>
             </div>
@@ -259,7 +259,7 @@ export default function ProblemDetailPanel({ problem, onClose, onUpdate }: Probl
                                     <div className="flex justify-between items-end">
                                         <div className="space-y-1">
                                             <h3 className="font-bold text-[11px] text-gray-400 dark:text-[#555] tracking-widest uppercase flex items-center gap-2">
-                                                <Activity className="w-3.5 h-3.5 text-blue-500" /> Retention Curve
+                                                <Chart className="w-3.5 h-3.5 text-blue-500" /> Retention Curve
                                             </h3>
                                             <p className="text-[11px] text-[#888] font-medium tracking-wide">STABILITY: {problem.stability.toFixed(2)} DAYS</p>
                                         </div>
@@ -330,7 +330,7 @@ export default function ProblemDetailPanel({ problem, onClose, onUpdate }: Probl
                 <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-gray-200 dark:border-white/[0.08] flex justify-end gap-3 bg-white dark:bg-white/[0.02] backdrop-blur-3xl z-20">
                     <Button variant="outline" className="w-[100px] border-gray-200 dark:border-white/[0.1] dark:bg-transparent dark:text-[#888] dark:hover:text-white dark:hover:bg-white/[0.05] h-8 text-[12px]" onClick={() => setNotesMode("view")}>Cancel</Button>
                     <Button onClick={handleSaveNotes} disabled={savingNotes} className="bg-gray-900 text-white hover:bg-black dark:bg-[#fff] dark:text-black dark:hover:bg-white/90 shadow-sm transition-all active:scale-95 min-w-[130px] h-8 text-[12px] font-medium border-0">
-                        {savingNotes ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-2" /> : <SaveIcon className="w-3.5 h-3.5 mr-2" />}
+                        {savingNotes ? <Loader className="w-3.5 h-3.5 animate-spin mr-2" /> : <Save className="w-3.5 h-3.5 mr-2" />}
                         Save Workspace
                     </Button>
                 </div>

@@ -10,6 +10,46 @@
   display: none;
 }
 
+/* Pulsing halo behind due-review nodes in the patterns graph (PatternsGraph.tsx). */
+.animate-due-pulse {
+  animation: due-pulse 1.8s ease-in-out infinite;
+}
+@keyframes due-pulse {
+  0%,
+  100% {
+    transform: scale(0.85);
+    opacity: 0.3;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0;
+  }
+}
+
+/* Sakura bee decoration — perched/hovering near the landing-page vine. */
+.sakura-bee {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  image-rendering: pixelated;
+  animation: bee-bob 2.6s ease-in-out infinite;
+}
+@keyframes bee-bob {
+  0%,
+  100% {
+    transform: translate(0, 0) scaleX(1);
+  }
+  45% {
+    transform: translate(10px, -16px) scaleX(1);
+  }
+  50% {
+    transform: translate(10px, -16px) scaleX(-1);
+  }
+  95% {
+    transform: translate(-6px, 8px) scaleX(-1);
+  }
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -211,3 +251,16 @@
 .animate-bee-drift {
   animation: bee-drift 6s ease-in-out infinite;
 }
+
+/* Falling sakura petal: drifts down the full viewport height while
+   swaying left/right by --petal-drift (set per-petal inline) and
+   slowly rotating, like a leaf caught in light wind. */
+@keyframes petal-fall {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  25% { transform: translate(calc(var(--petal-drift) * -1), 25vh) rotate(90deg); }
+  50% { transform: translate(var(--petal-drift), 50vh) rotate(180deg); }
+  75% { transform: translate(calc(var(--petal-drift) * -0.6), 75vh) rotate(270deg); }
+  100% { transform: translate(0, 110vh) rotate(360deg); }
+}
+
+

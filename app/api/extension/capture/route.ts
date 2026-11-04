@@ -5,6 +5,8 @@ import { getUserIdFromRequest } from "@/lib/extensionAuth";
 import { corsJson, preflight } from "@/lib/extensionCors";
 import { scheduleReview, isValidRating, isReviewDue } from "@/lib/fsrs";
 import { normalizeDifficulty } from "@/lib/difficulty";
+import { getCatalog } from "@/lib/patterns";
+import { findPatternsForProblem } from "@/lib/patterns/match";
 
 export async function OPTIONS(req: NextRequest) {
   return preflight(req);
@@ -85,6 +87,16 @@ export async function POST(req: NextRequest) {
             reviewCount: 0,
           },
         });
+      }
+
+      // A captured "I solved this" is a bulk-sync signal, not an explicit recall
+      // rating — pattern FSRS state should only move from an actual rated review
+      // on /review (or a starred problem's own drill). So skip FSRS entirely for
+      // anything that matches a catalog pattern and isn't starred; otherwise this
+      // would just relocate the old per-problem backlog-inflation bug onto patterns.
+      const matchedPatternIds = problem.isStarred ? [] : findPatternsForProblem(getCatalog(), problem);
+      if (!problem.isStarred && matchedPatternIds.length > 0) {
+        return { deduped: false, problemId: problem.id, nextReviewDate: null };
       }
 
       const isDue = isNew || isReviewDue(problem, now);

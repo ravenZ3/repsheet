@@ -21,7 +21,7 @@ const DRAG_CLICK_THRESHOLD = 5;
  */
 export default function FocusChips({ chips }: { chips: FocusChip[] }) {
   const scrollerRef = useRef<HTMLDivElement>(null);
-  const dragState = useRef<{ startX: number; startScrollLeft: number; moved: boolean } | null>(null);
+  const dragState = useRef<{ pointerId: number; startX: number; startScrollLeft: number; moved: boolean; captured: boolean } | null>(null);
 
   if (!chips || chips.length === 0) return null;
 
@@ -38,8 +38,11 @@ export default function FocusChips({ chips }: { chips: FocusChip[] }) {
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const el = scrollerRef.current;
     if (!el) return;
-    dragState.current = { startX: e.clientX, startScrollLeft: el.scrollLeft, moved: false };
-    el.setPointerCapture(e.pointerId);
+    // Don't capture the pointer yet — capturing immediately on every
+    // pointerdown (even a plain click) steals event targeting from the
+    // chip <Link>s underneath and breaks navigation. Only capture once
+    // movement past the threshold confirms this is actually a drag.
+    dragState.current = { pointerId: e.pointerId, startX: e.clientX, startScrollLeft: el.scrollLeft, moved: false, captured: false };
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -47,12 +50,22 @@ export default function FocusChips({ chips }: { chips: FocusChip[] }) {
     const drag = dragState.current;
     if (!el || !drag) return;
     const dx = e.clientX - drag.startX;
-    if (Math.abs(dx) > DRAG_CLICK_THRESHOLD) drag.moved = true;
-    el.scrollLeft = drag.startScrollLeft - dx;
+    if (Math.abs(dx) > DRAG_CLICK_THRESHOLD) {
+      drag.moved = true;
+      if (!drag.captured) {
+        el.setPointerCapture(drag.pointerId);
+        drag.captured = true;
+      }
+    }
+    if (drag.captured) {
+      el.scrollLeft = drag.startScrollLeft - dx;
+    }
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    scrollerRef.current?.releasePointerCapture(e.pointerId);
+    if (dragState.current?.captured) {
+      scrollerRef.current?.releasePointerCapture(e.pointerId);
+    }
     dragState.current = null;
   };
 

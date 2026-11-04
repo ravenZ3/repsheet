@@ -4,7 +4,7 @@ import { getUserIdFromRequest } from "@/lib/extensionAuth";
 import { corsJson, preflight } from "@/lib/extensionCors";
 import { parseFocusTag } from "@/lib/focusTags";
 import { getCatalog } from "@/lib/patterns";
-import { buildPatternView, splitPatternProblems, type MatchableProblem } from "@/lib/patterns/match";
+import { buildPatternView, splitPatternProblems, type MatchableProblem, type PatternProgressLike } from "@/lib/patterns/match";
 import { computeRecall } from "@/lib/fsrs";
 import { buildPatternFocusLists, byRecallAsc, type ProblemRow, type UnsolvedRow } from "@/lib/extensionFocus";
 
@@ -29,6 +29,7 @@ interface SummaryProblem {
   lastRating: number | null;
   stability: number | null;
   lastReview: Date | null;
+  isStarred: boolean;
 }
 
 /** Computes the active-focus label, queue count, and problem rows for the popup.
@@ -37,6 +38,7 @@ interface SummaryProblem {
 function computeActiveFocus(
   problems: SummaryProblem[],
   activeFocus: string | null | undefined,
+  patternProgress: Map<string, PatternProgressLike>,
   now: Date
 ): ActiveFocusSummary | null {
   const tag = activeFocus ? parseFocusTag(activeFocus) : null;
@@ -53,7 +55,7 @@ function computeActiveFocus(
 
   // pattern: match the user's problems to the catalog pattern (due + in-progress)
   const matchable: MatchableProblem[] = problems;
-  const view = buildPatternView(getCatalog(), matchable, now).find((v) => v.id === tag.value);
+  const view = buildPatternView(getCatalog(), matchable, patternProgress, now).find((v) => v.id === tag.value);
   if (!view) return null;
   const buckets = splitPatternProblems(view);
 
@@ -92,13 +94,17 @@ export async function GET(req: NextRequest) {
     const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const todayEnd = new Date(todayStart.getTime() + 24 * 60 * 60 * 1000);
 
-    const problems = await prisma.problem.findMany({
-      where: { userId },
-      select: {
-        id: true, name: true, link: true, platform: true, category: true,
-        nextReviewDate: true, lastRating: true, stability: true, lastReview: true,
-      },
-    });
+    const [problems, progress] = await Promise.all([
+      prisma.problem.findMany({
+        where: { userId },
+        select: {
+          id: true, name: true, link: true, platform: true, category: true,
+          nextReviewDate: true, lastRating: true, stability: true, lastReview: true, isStarred: true,
+        },
+      }),
+      prisma.patternProgress.findMany({ where: { userId } }),
+    ]);
+    const patternProgress = new Map(progress.map((p) => [p.patternId, { nextReviewDate: p.nextReviewDate, lastRating: p.lastRating }]));
 
     let totalDue = 0;
     let reviewedToday = 0;
@@ -113,7 +119,7 @@ export async function GET(req: NextRequest) {
     dueRows.sort(byRecallAsc);
     const cappedDue = Math.min(totalDue, limit);
 
-    const activeFocus = computeActiveFocus(problems, user?.activeFocus, now);
+    const activeFocus = computeActiveFocus(problems, user?.activeFocus, patternProgress, now);
 
     // Pills mirror the review page: in a focus they describe the focus, not the
     // global queue (review/page.tsx scopes totalDue to the focus and forces

@@ -12,6 +12,44 @@ import {
 } from "@/components/ui/accordion"
 import { MotionDiv } from "@/components/MotionWrapper"
 import { AuthSection } from "@/components/AuthSection"
+import VineRope, { type VineSprite } from "@/components/VineRope"
+import SakuraPetals from "@/components/SakuraPetals"
+import Butterfly from "@/components/Butterfly"
+import SpriteCritter from "@/components/SpriteCritter"
+
+// Denser foliage: a sprite at nearly every other rope point instead of one
+// every five, cycling through all available plant textures plus the sakura
+// blossom (appearing twice in the cycle for more pink coverage) so the vine
+// reads as fully overgrown rather than sparse.
+const FOLIAGE_CYCLE = [
+	"/textures/plants/fern.png",
+	"/textures/sakura-petals.png",
+	"/textures/plants/dandelion.png",
+	"/textures/plants/monstera.png",
+	"/textures/sakura-petals.png",
+	"/textures/plants/oxeye_daisy.png",
+	"/textures/plants/aster.png",
+	"/textures/plants/iris_yellow.png",
+	"/textures/plants/grass_tall.png",
+	"/textures/plants/grass_tall_flowering.png",
+]
+
+const LEAF_SIZE = 26
+
+function buildVineSprites(ropeIndex: number, pointIndices: number[], offset: number): VineSprite[] {
+	return pointIndices.map((pointIndex, i) => ({
+		ropeIndex,
+		pointIndex,
+		src: FOLIAGE_CYCLE[(i + offset) % FOLIAGE_CYCLE.length],
+		size: LEAF_SIZE,
+	}))
+}
+
+const DENSE_POINTS = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26]
+const VINE_SPRITES: VineSprite[] = [
+	...buildVineSprites(0, DENSE_POINTS, 0),
+	...buildVineSprites(1, DENSE_POINTS, 5),
+]
 
 const pixelFont = Silkscreen({ weight: ["400", "700"], subsets: ["latin"], variable: "--font-pixel" })
 
@@ -29,45 +67,79 @@ export default async function Home() {
 	const isAuthenticated = !!session?.user
 
 	return (
-		<div className="min-h-screen bg-transparent">
-			<main className="container mx-auto px-4 pt-16 pb-8">
-				{/* Hero Section */}
-				<section className="max-w-4xl mx-auto text-center">
-					<MotionDiv
-						initial={{ opacity: 0, y: -20 }}
-						animate={{ opacity: 1, y: 0 }}
-						transition={{ duration: 0.5 }}
-					>
-						<h1 className={`${pixelFont.variable} text-3xl md:text-4xl text-gray-900 dark:text-gray-100 mb-4 [font-family:var(--font-pixel)]`}>
-							Repsheet
-						</h1>
-						<p className="text-lg md:text-xl text-gray-700 dark:text-gray-300 mb-6 max-w-2xl mx-auto font-medium tracking-tight">
-							Spaced repetition for competitive programming
-						</p>
-					</MotionDiv>
-				</section>
+		<div className="relative min-h-screen bg-transparent">
+			{/* On phones there's no margin to keep these clear of the text, so
+			    they're dimmed to a background accent instead of hidden. */}
+			<div className="opacity-30 sm:opacity-100">
+				<SakuraPetals />
+				<VineRope height={560} anchors={[0.04, 0.96]} pointsPerRope={30} sprites={VINE_SPRITES} />
+			</div>
+			<div className="sakura-bee hidden md:block" style={{ left: "3%", top: 60 }} aria-hidden="true">
+				<SpriteCritter
+					sheet="/textures/critters/sprites/bee-sheet.png"
+					frameWidth={200}
+					frameHeight={186}
+					frames={14}
+					displayWidth={26}
+					durationMs={750}
+				/>
+			</div>
+			<main className="relative z-10 container mx-auto px-4 pt-16 pb-8">
+				{/* Hero + pills wrapper — the sakura tree sits behind this whole
+				    block (title, subtitle, and the three buttons), nudged right
+				    of center, as a faint background motif at every screen size. */}
+				<div className="relative">
+					<img
+						src="/textures/sakura-tree-large.png"
+						alt=""
+						width={600}
+						height={600}
+						className="absolute left-[58%] -translate-x-1/2 top-0 z-0 w-72 sm:w-80 md:w-96 h-auto opacity-20 pointer-events-none select-none"
+						style={{ imageRendering: "pixelated" }}
+						aria-hidden="true"
+					/>
 
-				{/* FSRS Information Section */}
-				<section className={`${pixelFont.variable} max-w-4xl mx-auto mt-10 mb-10 flex justify-center flex-wrap gap-4 [font-family:var(--font-pixel)]`}>
-					<Link href="/review" passHref>
-						<Button className={`mx-2 flex items-center gap-2 text-xs ${MC_BTN}`}>
-							<span>Start Reviewing</span>
-							<Repeat className="w-5 h-5" />
-						</Button>
-					</Link>
-					<Link href="/problems" passHref>
-						<Button className={`mx-2 flex items-center gap-2 text-xs ${MC_BTN}`}>
-							<span>All Problems</span>
-							<Bulletlist className="w-5 h-5" />
-						</Button>
-					</Link>
-					<Link href="/add" passHref>
-						<Button className={`mx-2 flex items-center gap-2 text-xs ${MC_BTN}`}>
-							<span>Add a Problem</span>
-							<Plus className="w-5 h-5" />
-						</Button>
-					</Link>
-				</section>
+					{/* Hero Section */}
+					<section className="relative z-10 max-w-4xl mx-auto text-center">
+						<div className="absolute -top-6 left-1/2 ml-28 hidden sm:block" aria-hidden="true">
+							<Butterfly />
+						</div>
+						<MotionDiv
+							initial={{ opacity: 0, y: -20 }}
+							animate={{ opacity: 1, y: 0 }}
+							transition={{ duration: 0.5 }}
+						>
+							<h1 className={`${pixelFont.variable} text-3xl md:text-4xl text-gray-900 dark:text-gray-100 mb-4 [font-family:var(--font-pixel)]`}>
+								Repsheet
+							</h1>
+							<p className="text-lg md:text-xl text-gray-700 dark:text-gray-300 mb-6 max-w-2xl mx-auto font-medium tracking-tight">
+								Spaced repetition for competitive programming
+							</p>
+						</MotionDiv>
+					</section>
+
+					{/* FSRS Information Section */}
+					<section className={`${pixelFont.variable} relative z-10 max-w-4xl mx-auto mt-10 mb-10 flex justify-center flex-wrap gap-4 [font-family:var(--font-pixel)]`}>
+						<Link href="/review" passHref>
+							<Button className={`mx-2 flex items-center gap-2 text-xs ${MC_BTN}`}>
+								<span>Start Reviewing</span>
+								<Repeat className="w-5 h-5" />
+							</Button>
+						</Link>
+						<Link href="/problems" passHref>
+							<Button className={`mx-2 flex items-center gap-2 text-xs ${MC_BTN}`}>
+								<span>All Problems</span>
+								<Bulletlist className="w-5 h-5" />
+							</Button>
+						</Link>
+						<Link href="/add" passHref>
+							<Button className={`mx-2 flex items-center gap-2 text-xs ${MC_BTN}`}>
+								<span>Add a Problem</span>
+								<Plus className="w-5 h-5" />
+							</Button>
+						</Link>
+					</section>
+				</div>
 
 				{/* Accordion Section */}
 				<Accordion

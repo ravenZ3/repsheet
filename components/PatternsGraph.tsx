@@ -12,6 +12,7 @@ import {
 } from "d3-force"
 import type { PatternView } from "@/lib/patterns/match"
 import { CLUSTERS, clusterOf } from "@/lib/patterns/clusters"
+import { Expand } from "pixelarticons/react"
 
 interface GraphNode extends SimulationNodeDatum {
   id: string
@@ -48,20 +49,33 @@ export default function PatternsGraph({
   const svgRef = useRef<SVGSVGElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const nodeElsRef = useRef<Map<string, SVGCircleElement>>(new Map())
+  const haloElsRef = useRef<Map<string, SVGCircleElement>>(new Map())
   const imageElsRef = useRef<Map<string, SVGImageElement>>(new Map())
   const labelElsRef = useRef<Map<string, SVGTextElement>>(new Map())
-  const linkElsRef = useRef<Map<number, SVGLineElement>>(new Map())
+  const linkElsRef = useRef<Map<number, SVGPathElement>>(new Map())
   const simRef = useRef<Simulation<GraphNode, undefined> | null>(null)
   const [dims, setDims] = useState({ width: 900, height: 600 })
   const [hovered, setHovered] = useState<GraphNode | null>(null)
   const [transform, setTransform] = useState({ x: 0, y: 0, k: 1 })
-  const panState = useRef<{ dragging: boolean; startX: number; startY: number; origX: number; origY: number }>({
+  const [animatingTransform, setAnimatingTransform] = useState(false)
+  const [mounted, setMounted] = useState(false)
+  const animateTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const panState = useRef<{ dragging: boolean; moved: boolean; startX: number; startY: number; origX: number; origY: number }>({
     dragging: false,
+    moved: false,
     startX: 0,
     startY: 0,
     origX: 0,
     origY: 0,
   })
+
+  // Staggered entrance: render at scale 0 first, then flip to full scale on
+  // the next frame so the CSS transition actually has something to animate
+  // from instead of just appearing instantly.
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => setMounted(true))
+    return () => cancelAnimationFrame(raf)
+  }, [])
 
   useEffect(() => {
     const el = containerRef.current
@@ -139,6 +153,11 @@ export default function PatternsGraph({
             circle.setAttribute("cx", String(n.x ?? 0))
             circle.setAttribute("cy", String(n.y ?? 0))
           }
+          const halo = haloElsRef.current.get(n.id)
+          if (halo) {
+            halo.setAttribute("cx", String(n.x ?? 0))
+            halo.setAttribute("cy", String(n.y ?? 0))
+          }
           const label = labelElsRef.current.get(n.id)
           if (label) {
             label.setAttribute("x", String(n.x ?? 0))
@@ -151,14 +170,20 @@ export default function PatternsGraph({
           }
         }
         links.forEach((l, i) => {
-          const line = linkElsRef.current.get(i)
-          if (!line) return
+          const path = linkElsRef.current.get(i)
+          if (!path) return
           const s = l.source as unknown as GraphNode
           const t = l.target as unknown as GraphNode
-          line.setAttribute("x1", String(s.x ?? 0))
-          line.setAttribute("y1", String(s.y ?? 0))
-          line.setAttribute("x2", String(t.x ?? 0))
-          line.setAttribute("y2", String(t.y ?? 0))
+          const x1 = s.x ?? 0, y1 = s.y ?? 0, x2 = t.x ?? 0, y2 = t.y ?? 0
+          // Gentle curve instead of a straight line: bow the midpoint out
+          // perpendicular to the link, proportional to its length, so links
+          // fanning out of a hub don't visually overlap into a solid wedge.
+          const dx = x2 - x1, dy = y2 - y1
+          const dist = Math.hypot(dx, dy) || 1
+          const bow = dist * 0.12
+          const mx = (x1 + x2) / 2 + (-dy / dist) * bow
+          const my = (y1 + y2) / 2 + (dx / dist) * bow
+          path.setAttribute("d", `M${x1},${y1} Q${mx},${my} ${x2},${y2}`)
         })
       })
 
@@ -209,6 +234,7 @@ export default function PatternsGraph({
   const handleBackgroundPointerDown = (e: React.PointerEvent) => {
     panState.current = {
       dragging: true,
+      moved: false,
       startX: e.clientX,
       startY: e.clientY,
       origX: transform.x,
@@ -216,6 +242,9 @@ export default function PatternsGraph({
     }
     const move = (ev: PointerEvent) => {
       if (!panState.current.dragging) return
+      if (Math.hypot(ev.clientX - panState.current.startX, ev.clientY - panState.current.startY) > 3) {
+        panState.current.moved = true
+      }
       setTransform((t) => ({
         ...t,
         x: panState.current.origX + (ev.clientX - panState.current.startX),
@@ -231,11 +260,66 @@ export default function PatternsGraph({
     window.addEventListener("pointerup", up)
   }
 
-  const handleWheel = (e: React.WheelEvent) => {
-    e.preventDefault()
-    const factor = e.deltaY > 0 ? 0.9 : 1.1
-    setTransform((t) => ({ ...t, k: Math.min(3, Math.max(0.35, t.k * factor)) }))
+  // Attached as a native listener (not React's onWheel) with passive:false.
+  // React registers synthetic wheel/touch listeners as passive by default,
+  // so calling preventDefault() from a JSX onWheel handler is silently
+  // ignored and the page scrolls underneath the graph anyway.
+  useEffect(() => {
+    const svg = svgRef.current
+    if (!svg) return
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      const factor = e.deltaY > 0 ? 0.9 : 1.1
+      const rect = svg.getBoundingClientRect()
+      const pointerX = e.clientX - rect.left
+      const pointerY = e.clientY - rect.top
+      setTransform((t) => {
+        const k = Math.min(3, Math.max(0.35, t.k * factor))
+        // Keep the graph point under the cursor fixed in place while scaling,
+        // instead of zooming around the SVG origin (which drifts the content
+        // out from under the mouse on every scroll).
+        const graphX = (pointerX - t.x) / t.k
+        const graphY = (pointerY - t.y) / t.k
+        return { x: pointerX - graphX * k, y: pointerY - graphY * k, k }
+      })
+    }
+    svg.addEventListener("wheel", onWheel, { passive: false })
+    return () => svg.removeEventListener("wheel", onWheel)
+  }, [])
+
+  // Animates the pan/zoom transform to a target over a short CSS transition
+  // (vs. the instant snap used for manual drag/wheel) — used by focusHub.
+  const animateTransformTo = (target: { x: number; y: number; k: number }) => {
+    if (animateTimeoutRef.current) clearTimeout(animateTimeoutRef.current)
+    setAnimatingTransform(true)
+    setTransform(target)
+    animateTimeoutRef.current = setTimeout(() => setAnimatingTransform(false), 650)
   }
+
+  const focusHub = (hubId: string) => {
+    const sim = simRef.current
+    if (!sim) return
+    const all = sim.nodes()
+    const hubNode = all.find((n) => n.id === `hub:${hubId}`)
+    if (!hubNode) return
+    const children = all.filter((n) => n.kind === "pattern" && n.patternId && clusterOf(n.patternId) === hubId)
+    const group = [hubNode, ...children]
+    const xs = group.map((n) => n.x ?? 0)
+    const ys = group.map((n) => n.y ?? 0)
+    const pad = 50
+    const minX = Math.min(...xs) - pad
+    const maxX = Math.max(...xs) + pad
+    const minY = Math.min(...ys) - pad
+    const maxY = Math.max(...ys) + pad
+    const bw = Math.max(1, maxX - minX)
+    const bh = Math.max(1, maxY - minY)
+    const k = Math.min(3, Math.max(0.5, Math.min(dims.width / bw, dims.height / bh)))
+    const cx = (minX + maxX) / 2
+    const cy = (minY + maxY) / 2
+    animateTransformTo({ x: dims.width / 2 - cx * k, y: dims.height / 2 - cy * k, k })
+  }
+
+  const resetView = () => animateTransformTo({ x: 0, y: 0, k: 1 })
 
   return (
     <div ref={containerRef} className="relative w-full select-none">
@@ -247,6 +331,15 @@ export default function PatternsGraph({
         className="absolute top-4 right-6 z-10 pointer-events-none animate-bee-drift"
         aria-hidden="true"
       />
+      <button
+        type="button"
+        onClick={resetView}
+        title="Reset view"
+        aria-label="Reset view"
+        className="absolute bottom-3 right-3 z-10 rounded-md border border-border bg-popover/80 p-1.5 text-muted-foreground hover:text-foreground backdrop-blur transition-colors"
+      >
+        <Expand className="w-4 h-4" />
+      </button>
       <svg
         ref={svgRef}
         width="100%"
@@ -254,41 +347,78 @@ export default function PatternsGraph({
         viewBox={`0 0 ${dims.width} ${dims.height}`}
         className="rounded-xl border border-border bg-background touch-none"
         onPointerDown={handleBackgroundPointerDown}
-        onWheel={handleWheel}
       >
-        <g transform={`translate(${transform.x},${transform.y}) scale(${transform.k})`}>
+        <g
+          style={{
+            transform: `translate(${transform.x}px,${transform.y}px) scale(${transform.k})`,
+            transformOrigin: "0 0",
+            transition: animatingTransform ? "transform 0.6s cubic-bezier(0.22,1,0.36,1)" : "none",
+          }}
+        >
           {linkList.map((l, i) => (
-            <line
+            <path
               key={i}
               ref={(el) => {
                 if (el) linkElsRef.current.set(i, el)
               }}
+              fill="none"
               stroke="currentColor"
               className="text-border"
               strokeWidth={1}
             />
           ))}
-          {nodeList.map((n) => (
-            <g key={n.id}>
+          {nodeList.map((n, i) => (
+            <g
+              key={n.id}
+              style={{
+                opacity: mounted ? 1 : 0,
+                transform: mounted ? "scale(1)" : "scale(0.3)",
+                transformBox: "fill-box",
+                transformOrigin: "center",
+                transition: `opacity 0.4s ease ${Math.min(i * 12, 400)}ms, transform 0.45s cubic-bezier(0.22,1.4,0.36,1) ${Math.min(i * 12, 400)}ms`,
+              }}
+            >
+              {n.kind === "pattern" && n.due > 0 && (
+                // Soft pulsing ring behind nodes with due reviews, drawing
+                // the eye without needing a legend lookup — an outline, not
+                // a solid fill, so it reads as a glow rather than a blob.
+                <circle
+                  ref={(el) => {
+                    if (el) haloElsRef.current.set(n.id, el)
+                  }}
+                  r={n.radius * 1.2}
+                  fill="none"
+                  stroke="#f59e0b"
+                  strokeWidth={1.25}
+                  className="pointer-events-none animate-due-pulse"
+                  style={{ transformBox: "fill-box", transformOrigin: "center" }}
+                />
+              )}
               <circle
                 ref={(el) => {
                   if (el) nodeElsRef.current.set(n.id, el)
                 }}
                 r={n.radius}
-                className={
+                className={`transition-transform duration-150 ${
                   n.kind === "pattern"
                     ? `${colorScaleClass(n.pct)} cursor-pointer ${n.due > 0 ? "" : "stroke-border"}`
                     : n.kind === "hub"
-                    ? "fill-muted stroke-border cursor-default"
+                    ? "fill-muted stroke-border cursor-pointer"
                     : "fill-primary stroke-border cursor-default"
-                }
+                }`}
                 strokeWidth={n.due > 0 ? 2 : 1}
-                style={n.due > 0 ? { stroke: "#f59e0b" } : undefined}
+                style={{
+                  ...(n.due > 0 ? { stroke: "#f59e0b" } : undefined),
+                  transformBox: "fill-box",
+                  transformOrigin: "center",
+                  transform: hovered?.id === n.id && n.kind !== "root" ? "scale(1.18)" : "scale(1)",
+                }}
                 onPointerDown={n.kind === "pattern" ? handleNodePointerDown(n.id) : undefined}
                 onPointerEnter={() => setHovered(n)}
                 onPointerLeave={() => setHovered((h) => (h?.id === n.id ? null : h))}
                 onClick={() => {
                   if (n.kind === "pattern" && n.patternId) onSelectPattern(n.patternId)
+                  else if (n.kind === "hub") focusHub(n.id.replace("hub:", ""))
                 }}
               />
               {n.kind === "pattern" && n.pct === 100 && (

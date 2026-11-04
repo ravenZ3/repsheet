@@ -2,11 +2,14 @@
 import React, { useState, useCallback, useMemo } from "react"
 import { Button } from "@/components/ui/button"
 import { motion, AnimatePresence } from "framer-motion"
-import { CheckCircle, Loader2, Calendar, Repeat, Link as LinkIcon, Activity, Star } from "lucide-react"
+import { Check, Loader, Calendar, Repeat, Link as LinkIcon, Chart, Star } from "pixelarticons/react"
+import { Silkscreen } from "next/font/google"
 import { toast } from "sonner"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import type { Problem } from "@prisma/client"
 import { Difficulty } from "@prisma/client"
+
+const pixelFont = Silkscreen({ weight: ["400", "700"], subsets: ["latin"] })
 
 interface ProblemReviewCardProps {
 	problem: Problem
@@ -14,9 +17,10 @@ interface ProblemReviewCardProps {
     isSelected?: boolean
     isCompressed?: boolean
     onSelect?: () => void
+    queueLabel?: string
 }
 
-export default React.memo(function ProblemReviewCard({ problem, onUpdate, isSelected, isCompressed, onSelect }: ProblemReviewCardProps) {
+export default React.memo(function ProblemReviewCard({ problem, onUpdate, isSelected, isCompressed, onSelect, queueLabel }: ProblemReviewCardProps) {
 	const [rating, setRating] = useState<string>("")
 	const [submitting, setSubmitting] = useState(false)
 	const [isVisible, setIsVisible] = useState(true)
@@ -108,7 +112,10 @@ export default React.memo(function ProblemReviewCard({ problem, onUpdate, isSele
 					transition={{ duration: 0.3, ease: "easeOut" }}
 					className="list-none"
 				>
-					<div 
+					{queueLabel && (
+						<p className={`${pixelFont.className} text-[10px] tracking-wide uppercase text-gray-400 dark:text-[#777] mb-1.5 px-1`}>{queueLabel}</p>
+					)}
+					<div
                         onClick={handleCardClick}
                         className={`rounded-[14px] transition-all duration-300 p-3.5 flex flex-col justify-between gap-2.5 cursor-pointer relative overflow-hidden backdrop-blur-xl ${!isCompressed ? 'md:flex-row md:items-center md:gap-4' : ''} ${isSelected ? 'bg-white dark:bg-white/[0.08] border-gray-300 dark:border-white/[0.15] shadow-md border-l-[3px] border-l-red-500/50 ring-1 ring-red-500/10' : 'bg-white dark:bg-white/[0.04] border border-gray-200 dark:border-white/[0.06] shadow-sm hover:shadow-md hover:border-gray-300 dark:hover:border-white/[0.15] dark:hover:bg-white/[0.08] border-l-[1px]'}`}
                     >
@@ -122,10 +129,10 @@ export default React.memo(function ProblemReviewCard({ problem, onUpdate, isSele
 									href={problem.link || "#"}
 									target="_blank"
 									rel="noopener noreferrer"
-									className={`font-medium tracking-tight text-gray-900 dark:text-[rgba(255,255,255,0.95)] hover:text-black dark:hover:text-white transition-colors inline-flex items-center gap-2 ${isCompressed ? 'text-base' : 'text-[17px]'}`}
+									className={`font-medium tracking-tight text-gray-900 dark:text-[rgba(255,255,255,0.95)] hover:text-black dark:hover:text-white transition-colors inline-flex items-center gap-2 ${isCompressed ? 'text-[13px]' : 'text-[14px]'}`}
 								>
 									{problem.name}
-									{problem.link && <LinkIcon className="w-3.5 h-3.5 text-gray-400 dark:text-[#888]" strokeWidth={2} />}
+									{problem.link && <LinkIcon className="w-3.5 h-3.5 text-gray-400 dark:text-[#888]" />}
 								</a>
 							</div>
 
@@ -145,16 +152,16 @@ export default React.memo(function ProblemReviewCard({ problem, onUpdate, isSele
 							<div className="flex flex-wrap items-center justify-between gap-2 text-[12px] font-medium text-gray-500 dark:text-[#888]">
 								<div className="flex items-center gap-4">
 									<div className="flex items-center gap-1.5" title="Next Review Date">
-										<Calendar className="w-3.5 h-3.5 opacity-70" strokeWidth={2} />
+										<Calendar className="w-3.5 h-3.5 opacity-70" />
 										<span>{formatDate(problem.nextReviewDate)}</span>
 									</div>
 									<div className="flex items-center gap-1.5" title="Total Reviews Done">
-										<Repeat className="w-3.5 h-3.5 opacity-70" strokeWidth={2} />
+										<Repeat className="w-3.5 h-3.5 opacity-70" />
 										<span>{problem.reviewCount ?? 0} Reviews</span>
 									</div>
                                     {retrievability !== null && (
                                         <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400/90 font-bold" title="Memory Retrievability">
-                                            <Activity className="w-3.5 h-3.5" strokeWidth={2.5} />
+                                            <Chart className="w-3.5 h-3.5" />
                                             <span>{retrievability}% Mem</span>
                                         </div>
                                     )}
@@ -226,7 +233,7 @@ export default React.memo(function ProblemReviewCard({ problem, onUpdate, isSele
 									disabled={submitting || !rating}
 									className={`p-0 bg-gray-900 text-white hover:bg-black dark:bg-white dark:text-black dark:hover:bg-white/90 shadow-sm transition-all active:scale-95 shrink-0 hover:shadow-md ${isCompressed ? 'h-8 w-8 rounded-md' : 'h-9 w-9 rounded-md'}`}
 								>
-									{submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle className="w-4 h-4" strokeWidth={2.5}/>}
+									{submitting ? <Loader className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-4 h-4" />}
 								</Button>
 							</div>
 						</div>
