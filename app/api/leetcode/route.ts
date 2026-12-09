@@ -2,52 +2,35 @@ import { NextResponse, NextRequest } from "next/server";
 // --- STEP 1: Import authentication tools ---
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/authOptions";
-import { errorResponse, PublicError, reportError } from "@/lib/apiError";
+import { errorResponse, PublicError } from "@/lib/apiError";
 
 // --- The rest of your code is excellent. We just need to wrap it in the security check. ---
 
-// LeetCode API endpoints
 const LEETCODE_API_ENDPOINT = "https://leetcode.com/graphql";
-const LEETCODE_ALL_PROBLEMS_URL = "https://leetcode.com/api/problems/all/";
 
-// Two cache layers: the module-level map is a per-instance parse fast-path;
-// the fetch below carries `next: { revalidate }` so the platform data cache
-// serves the ~3MB list to cold instances instead of refetching LeetCode.
-let problemMap: Map<string, string> | null = null;
-let lastCacheTime: number | null = null;
-const CACHE_DURATION = 1000 * 60 * 60; // Cache for 1 hour
-
-interface LeetCodeProblemListItem {
-  stat: {
-    frontend_question_id: number;
-    question__title_slug: string;
-  };
-}
+// Problem number -> slug, cached per instance. LeetCode blocks the old
+// /api/problems/all/ list (403 since late 2026), so numbers are resolved with
+// the problem-search query and an exact frontend id match.
+const slugById = new Map<string, string>();
 
 async function getSlugFromId(id: string): Promise<string | null> {
-  const now = Date.now();
-  if (!problemMap || !lastCacheTime || now - lastCacheTime > CACHE_DURATION) {
-    console.log("Refreshing LeetCode problem ID-to-slug cache...");
-    try {
-      const response = await fetch(LEETCODE_ALL_PROBLEMS_URL, { next: { revalidate: 3600 } });
-      if (!response.ok) throw new Error("Failed to fetch LeetCode problem list");
-      const data = await response.json();
-      const problems = data.stat_status_pairs as LeetCodeProblemListItem[];
+  const cached = slugById.get(id);
+  if (cached) return cached;
 
-      problemMap = new Map<string, string>();
-      for (const problem of problems) {
-        const frontendId = String(problem.stat.frontend_question_id);
-        const slug = problem.stat.question__title_slug;
-        problemMap.set(frontendId, slug);
-      }
-      lastCacheTime = now;
-      console.log("Cache refreshed successfully.");
-    } catch (error) {
-      reportError("leetcode/cache-refresh", error);
-      // Don't block requests if cache refresh fails; just use old cache if available
-    }
-  }
-  return problemMap?.get(id) || null;
+  const response = await fetch(LEETCODE_API_ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Referer: "https://leetcode.com/" },
+    body: JSON.stringify({
+      query: `query problemById($s: String) { questionList(categorySlug: "", limit: 20, skip: 0, filters: { searchKeywords: $s }) { data { questionFrontendId titleSlug } } }`,
+      variables: { s: id },
+    }),
+  });
+  if (!response.ok) throw new PublicError(`LeetCode API responded with status ${response.status}`, 502);
+  const result = await response.json();
+  const questions: { questionFrontendId: string; titleSlug: string }[] = result?.data?.questionList?.data ?? [];
+  const match = questions.find((q) => q.questionFrontendId === id);
+  if (match) slugById.set(id, match.titleSlug);
+  return match?.titleSlug ?? null;
 }
 
 export async function POST(req: NextRequest) {
