@@ -200,10 +200,12 @@ export default React.memo(function ProblemReviewCard({ problem, onUpdate, isSele
                             )}
 
 							{/* Action Control */}
-							<div className={`flex items-center gap-2 w-full mt-auto ${!isCompressed ? 'md:w-auto' : ''}`}>
+							{/* With the circles open, top-align so the star and check line up with
+							    the circles rather than circles plus their labels. */}
+							<div className={`flex ${showOptions ? 'items-start' : 'items-center'} gap-2 w-full mt-auto ${!isCompressed ? 'md:w-auto' : ''}`}>
 								<button
 									onClick={handleStarToggle}
-									className="p-1.5 rounded-full hover:bg-gray-100 dark:hover:bg-white/[0.08] transition-colors shrink-0"
+									className={`p-1.5 rounded-full hover:bg-gray-100 dark:hover:bg-white/[0.08] transition-colors shrink-0 ${showOptions ? "mt-0.5 sm:mt-1" : ""}`}
 									title={isStarred ? "Unstar" : "Star"}
 								>
 									<Star className={`w-4 h-4 transition-colors ${isStarred ? "fill-yellow-400 text-yellow-400" : "text-gray-400 dark:text-[#555]"}`} />
@@ -226,7 +228,7 @@ export default React.memo(function ProblemReviewCard({ problem, onUpdate, isSele
 									disabled={submitting || !selectedRating}
 									aria-label="Submit rating"
 									title={selectedRating ? "Submit rating" : "Pick how hard it was first"}
-									className={`p-0 flex items-center justify-center bg-gray-900 text-white hover:bg-black dark:bg-white dark:text-black dark:hover:bg-white/90 shadow-sm transition-all active:scale-95 shrink-0 hover:shadow-md rounded-md h-8 w-8 disabled:opacity-40 disabled:pointer-events-none ${isCompressed ? '' : 'md:h-9 md:w-9'}`}
+									className={`p-0 flex items-center justify-center bg-gray-900 text-white hover:bg-black dark:bg-white dark:text-black dark:hover:bg-white/90 shadow-sm transition-all active:scale-95 shrink-0 hover:shadow-md rounded-md h-8 w-8 disabled:opacity-40 disabled:pointer-events-none ${showOptions ? 'sm:h-9 sm:w-9' : isCompressed ? '' : 'md:h-9 md:w-9'}`}
 								>
 									{submitting ? <Loader className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-4 h-4" />}
 								</button>
