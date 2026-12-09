@@ -11,6 +11,7 @@ import LightningMage from "@/components/LightningMage"
 import { resolveFocusChips } from "@/lib/focusChips"
 import { buildGlobalQueue, dueCounts } from "@/lib/reviewQueue"
 import { getCatalog } from "@/lib/patterns"
+import { countReviewedToday } from "@/lib/reviewedToday";
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ platform?: string }> }) {
 	const session = await getServerSession(authOptions)
@@ -65,7 +66,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 	// Due counts come from the same queue the review page shows (see
 	// lib/reviewQueue.ts), so the dashboard can never disagree with it.
 	const totalDue = buildGlobalQueue(getCatalog(), problems, patternProgress, now).entries.length;
-	let reviewedToday = 0;
+	const reviewedToday = await countReviewedToday(session.user.id, todayStart, todayEnd);
 	let relearningCount = 0;
 
 	for (const pp of patternProgress) {
@@ -73,9 +74,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 	}
 	for (const p of problems) {
 		if (p.isStarred && p.fsrsState === 3) relearningCount++;
-		if (p.lastReview && p.lastReview >= todayStart && p.lastReview < todayEnd) {
-			reviewedToday++;
-		}
 	}
 
 	const { dueToday, backlog } = dueCounts(totalDue, reviewedToday, limit);

@@ -166,7 +166,7 @@ export default function ReviewPageContent({
 									All Done for Today!
 								</h2>
 								<p className="text-gray-600 dark:text-gray-400 mt-2">
-									You&apos;ve reviewed {reviewedCount} problem(s)
+									You&apos;ve reviewed {reviewedCount} {reviewedCount === 1 ? "problem" : "problems"}{" "}
 									today. Come back tomorrow for more!
 								</p>
 							</div>

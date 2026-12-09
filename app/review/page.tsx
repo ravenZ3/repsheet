@@ -13,6 +13,7 @@ import { buildPatternView, splitPatternProblems, type MatchableProblem } from '@
 import { resolveFocusChips, type FocusChip } from '@/lib/focusChips';
 import { reportError } from "@/lib/apiError";
 import { buildGlobalQueue } from '@/lib/reviewQueue';
+import { countReviewedToday } from '@/lib/reviewedToday';
 
 export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ topic?: string, state?: string, pattern?: string }> }) {
   const today = new Date();
@@ -48,15 +49,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
     limit = user?.dailyReviewLimit || 20;
     focusChips = resolveFocusChips(user?.focusTags ?? []);
 
-    reviewedToday = await prisma.problem.count({
-      where: {
-        userId: session.user.id,
-        lastReview: {
-          gte: startOfDay(today),
-          lte: endOfDay(today),
-        },
-      },
-    });
+    reviewedToday = await countReviewedToday(session.user.id, startOfDay(today), endOfDay(today));
 
     if (patternFilter) {
       // --- Pattern focused practice ---

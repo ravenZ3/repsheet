@@ -9,6 +9,7 @@ import { computeRecall } from "@/lib/fsrs";
 import { buildPatternFocusLists, byRecallAsc, type ProblemRow, type UnsolvedRow } from "@/lib/extensionFocus";
 import { errorResponse } from "@/lib/apiError";
 import { buildGlobalQueue, dueCounts } from "@/lib/reviewQueue";
+import { countReviewedToday } from "@/lib/reviewedToday";
 
 interface ActiveFocusSummary {
   kind: "pattern" | "skill";
@@ -118,10 +119,7 @@ export async function GET(req: NextRequest) {
       .filter((p): p is (typeof problems)[number] => p != null)
       .map((p) => ({ name: p.name, url: p.link, recall: computeRecall(p, now) }))
       .sort(byRecallAsc);
-    let reviewedToday = 0;
-    for (const p of problems) {
-      if (p.lastReview && p.lastReview >= todayStart && p.lastReview < todayEnd) reviewedToday++;
-    }
+    const reviewedToday = await countReviewedToday(userId, todayStart, todayEnd);
     const counts = dueCounts(totalDue, reviewedToday, limit);
 
     const activeFocus = computeActiveFocus(problems, user?.activeFocus, patternProgress, now);
