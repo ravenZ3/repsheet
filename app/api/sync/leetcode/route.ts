@@ -161,6 +161,12 @@ export async function POST() {
     if (totalSolved !== null && user.leetcodeSolvedCount !== null) {
         missed = Math.max(0, (totalSolved - user.leetcodeSolvedCount) - candidates.length);
     }
+    // First sync: there is no previous count, so the gap check above cannot
+    // run. Everything beyond the 20-item window is older history the API
+    // will never return; say so instead of importing 20 out of 700 silently.
+    const older = totalSolved !== null && user.leetcodeSolvedCount === null
+        ? Math.max(0, totalSolved - candidates.length)
+        : 0;
 
     // Safely bump the high-water extraction cursor and the solved-count
     // baseline for the next sync's gap check.
@@ -183,8 +189,12 @@ export async function POST() {
         synced,
         skipped,
         missed,
+        older,
         ...(missed > 0 && {
             warning: `${missed} solve${missed === 1 ? "" : "s"} happened since the last sync but scrolled out of LeetCode's 20-item recent list and could not be imported. Add ${missed === 1 ? "it" : "them"} manually, or sync more often.`,
+        }),
+        ...(older > 0 && {
+            warning: `LeetCode only shares your ${candidates.length} most recent solves, so ${older.toLocaleString("en-US")} older ${older === 1 ? "one was" : "ones were"} not imported. Add the ones you want to review on the Add page. From now on, syncing or the browser extension picks up new solves.`,
         }),
     }, { status: 200 });
 
