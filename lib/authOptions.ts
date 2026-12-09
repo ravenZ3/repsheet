@@ -6,21 +6,22 @@ import CredentialsProvider from "next-auth/providers/credentials"
 import { type NextAuthOptions } from "next-auth"
 import bcrypt from "bcryptjs"
 import { rateLimit } from "@/lib/rateLimit"
+import { env } from "@/lib/env"
 
 export const authOptions: NextAuthOptions = {
   adapter: PrismaAdapter(prisma),
   providers: [
     GitHubProvider({
-      clientId: process.env.GITHUB_ID!,
-      clientSecret: process.env.GITHUB_SECRET!,
+      clientId: env().GITHUB_ID,
+      clientSecret: env().GITHUB_SECRET,
       // GitHub Apps (unlike classic OAuth Apps) send an `iss` param on the
       // callback; openid-client requires a matching issuer to be configured
       // or it throws "issuer must be configured on the issuer".
       issuer: "https://github.com/login/oauth",
     }),
     GoogleProvider({
-      clientId: process.env.GOOGLE_CLIENT_ID!,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+      clientId: env().GOOGLE_CLIENT_ID,
+      clientSecret: env().GOOGLE_CLIENT_SECRET,
     }),
     CredentialsProvider({
       name: "Credentials",
@@ -71,7 +72,7 @@ export const authOptions: NextAuthOptions = {
     },
   },
 
-  secret: process.env.NEXTAUTH_SECRET,
+  secret: env().NEXTAUTH_SECRET,
   session: {
     strategy: "jwt",
   },

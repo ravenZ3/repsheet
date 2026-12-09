@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { decode } from "next-auth/jwt";
 import { authOptions } from "@/lib/authOptions";
+import { env } from "@/lib/env";
 
 export const SESSION_HEADER = "x-repsheet-session";
 
@@ -25,8 +26,7 @@ export async function getUserIdFromRequest(req: NextRequest): Promise<string | n
   const headerToken = req.headers.get(SESSION_HEADER);
   if (!headerToken) return null;
 
-  const secret = process.env.NEXTAUTH_SECRET;
-  if (!secret) return null;
+  const secret = env().NEXTAUTH_SECRET;
 
   try {
     const decoded = await decode({ token: headerToken, secret });
