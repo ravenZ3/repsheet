@@ -136,7 +136,7 @@ describe("displayNextReview", () => {
   })
 
   it("treats a pattern with no progress as due now", () => {
-    const [p] = displayNextReview(catalog, [problem({ name: "Two Sum", link: null, nextReviewDate: FUTURE })], [], NOW)
+    const [p] = displayNextReview(catalog, [problem({ name: "Two Sum", link: null, platform: "LeetCode", nextReviewDate: FUTURE })], [], NOW)
     expect(p.nextReviewDate).toEqual(NOW)
   })
 
