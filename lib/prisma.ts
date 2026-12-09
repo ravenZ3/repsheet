@@ -1,21 +1,16 @@
-import { PrismaClient } from '@prisma/client'
+import { PrismaClient } from "@prisma/client";
 
-const prismaClientSingleton = () => {
-return new PrismaClient()
-}
-
+// One client per process. In development, Next's hot reload re-evaluates this
+// module, so the client is cached on globalThis to avoid opening a new
+// connection pool on every edit.
 declare global {
-var prisma: undefined | ReturnType<typeof prismaClientSingleton>
+  var prisma: PrismaClient | undefined;
 }
 
-const prisma = globalThis.prisma ?? prismaClientSingleton()
+const prisma = globalThis.prisma ?? new PrismaClient();
 
-// This line makes the 'prisma' instance the default export of this file.
-export default prisma
-
-if (process.env.NODE_ENV !== 'production') {
-globalThis.prisma = prisma
+if (process.env.NODE_ENV !== "production") {
+  globalThis.prisma = prisma;
 }
 
-// Busted cache trigger for schema reload: 2026-04-12 08:38
-// High Water Mark Cursors Injected
+export default prisma;

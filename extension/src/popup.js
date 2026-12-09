@@ -106,7 +106,7 @@ async function readCache() {
   try {
     const stored = await RS.storage.local.get(CACHE_KEY);
     return stored && stored[CACHE_KEY] ? stored[CACHE_KEY] : null;
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -114,7 +114,7 @@ async function readCache() {
 function writeCache(summary) {
   try {
     RS.storage.local.set({ [CACHE_KEY]: summary });
-  } catch (e) {
+  } catch {
     /* best-effort */
   }
 }

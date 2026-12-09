@@ -4,6 +4,7 @@ import { getUserIdFromRequest } from "@/lib/extensionAuth";
 import { corsJson, preflight } from "@/lib/extensionCors";
 import { parseFocusTags, formatFocusTag, isValidFocusTag } from "@/lib/focusTags";
 import { getCatalog } from "@/lib/patterns";
+import { reportError } from "@/lib/apiError";
 
 export async function OPTIONS(req: NextRequest) {
   return preflight(req);
@@ -37,7 +38,7 @@ export async function GET(req: NextRequest) {
 
     return corsJson(req, { success: true, activeFocus: user.activeFocus ?? null, options });
   } catch (error) {
-    console.error("Extension focus GET error:", error);
+    reportError("extension/focus/get", error);
     return corsJson(req, { success: false, message: "Failed to load focus options" }, 500);
   }
 }
@@ -62,7 +63,7 @@ export async function POST(req: NextRequest) {
 
     return corsJson(req, { success: true, activeFocus });
   } catch (error) {
-    console.error("Extension focus POST error:", error);
+    reportError("extension/focus/post", error);
     return corsJson(req, { success: false, message: "Failed to set focus" }, 500);
   }
 }

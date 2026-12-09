@@ -4,6 +4,7 @@ import { Difficulty } from "@prisma/client";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/authOptions";
 import { z } from "zod";
+import { reportError } from "@/lib/apiError";
 
 // Field allowlist AND type validation: without the schema, a bad
 // difficulty/category type reaches Prisma and surfaces as a 500, and an empty
@@ -59,7 +60,7 @@ export async function GET(
 
     return NextResponse.json(problem, { status: 200 });
   } catch(error) {
-    console.error("GET Error:", error);
+    reportError("problem/get", error);
     return NextResponse.json({ success: false, message: "Failed to fetch problem" }, { status: 500 });
   }
 }
@@ -112,7 +113,7 @@ export async function PATCH(
 
     return NextResponse.json(updatedProblem, { status: 200 });
   } catch (error) {
-    console.error("PATCH Error:", error);
+    reportError("problem/patch", error);
     return NextResponse.json({ success: false, message: "Failed to update problem" }, { status: 500 });
   }
 }

@@ -56,7 +56,7 @@ async function apiFetch(path, options = {}) {
   let body = null;
   try {
     body = await res.json();
-  } catch (e) {
+  } catch {
     body = null;
   }
   console.log("[Repsheet] API", path, "→", res.status, body);
@@ -75,7 +75,7 @@ async function readRecentCaptures() {
   try {
     const stored = await RS.storage.local.get(RECENT_CAPTURES_KEY);
     return (stored && stored[RECENT_CAPTURES_KEY]) || {};
-  } catch (e) {
+  } catch {
     return {};
   }
 }
@@ -98,7 +98,7 @@ async function markCaptured(link) {
   }
   try {
     await RS.storage.local.set({ [RECENT_CAPTURES_KEY]: map });
-  } catch (e) {
+  } catch {
     /* best-effort */
   }
 }
@@ -162,7 +162,7 @@ async function refreshBadge() {
     } else {
       await RS.action.setBadgeText({ text: "" });
     }
-  } catch (e) {
+  } catch {
     // best-effort badge; ignore failures
   }
 }
@@ -211,7 +211,7 @@ RS.runtime.onInstalled.addListener(() => {
   refreshBadge();
 });
 
-RS.runtime.onStartup && RS.runtime.onStartup.addListener(refreshBadge);
+if (RS.runtime.onStartup) RS.runtime.onStartup.addListener(refreshBadge);
 
 RS.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === "refreshBadge") refreshBadge();

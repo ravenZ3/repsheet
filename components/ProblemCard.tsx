@@ -3,7 +3,7 @@
 import { useState, useCallback } from "react"
 import { Star, FileText, AlertTriangle } from "lucide-react"
 import { toast } from "sonner"
-import { type Problem, Difficulty } from "@prisma/client"
+import { type Problem } from "@prisma/client"
 import { useNow } from "@/lib/useNow"
 
 interface ProblemCardProps {

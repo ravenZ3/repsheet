@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/authOptions";
 import prisma from "@/lib/prisma";
 import { z } from "zod";
+import { errorResponse } from "@/lib/apiError";
 
 const problemSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -65,8 +66,6 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, problem }, { status: 201 });
   } catch (error: unknown) {
-    console.error("Error creating problem:", error);
-
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       if (error.code === "P2002") {
         const target = (error.meta?.target as string[])?.join(", ") || "fields";
@@ -74,10 +73,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    if (error instanceof Error) {
-      return NextResponse.json({ success: false, message: `Failed to create problem: ${error.message}` }, { status: 500 });
-    }
-
-    return NextResponse.json({ success: false, message: "An unexpected error occurred." }, { status: 500 });
+    const { status, message } = errorResponse("problem/create", error, "Failed to create problem");
+    return NextResponse.json({ success: false, message }, { status });
   }
 }

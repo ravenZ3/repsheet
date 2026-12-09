@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/authOptions";
 import { getCatalog } from "@/lib/patterns";
+import { reportError } from "@/lib/apiError";
 
 /**
  * Feeds the Focused Practice tag-input autocomplete with both sources:
@@ -39,7 +40,7 @@ export async function GET() {
       { status: 200 }
     );
   } catch (error) {
-    console.error("GET Skills Error:", error);
+    reportError("skills", error);
     return NextResponse.json({ error: "Failed to fetch skills" }, { status: 500 });
   }
 }

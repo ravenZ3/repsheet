@@ -4,6 +4,7 @@ import { Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { limit, clientIp } from "@/lib/rateLimit";
+import { reportError } from "@/lib/apiError";
 
 const signupSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -56,7 +57,7 @@ export async function POST(req: Request) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       return NextResponse.json({ error: "Email already registered" }, { status: 409 });
     }
-    console.error("Signup error:", error);
+    reportError("auth/signup", error);
     return NextResponse.json({ error: "An unexpected error occurred" }, { status: 500 });
   }
 }

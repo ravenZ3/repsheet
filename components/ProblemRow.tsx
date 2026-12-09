@@ -2,7 +2,6 @@
 
 import {
 	Collapsible,
-	CollapsibleContent,
 	CollapsibleTrigger,
 } from "@/components/ui/collapsible"
 import { Textarea } from "@/components/ui/textarea"

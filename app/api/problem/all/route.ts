@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { getServerSession } from "next-auth/next"
 import { authOptions } from "@/lib/authOptions"
 import prisma from "@/lib/prisma"
+import { reportError } from "@/lib/apiError";
 
 export async function GET() {
 	try {
@@ -47,7 +48,7 @@ export async function GET() {
 
 		return NextResponse.json(problems)
 	} catch (error) {
-		console.error("Error fetching all problems:", error)
+		reportError("problem/all", error)
 		return NextResponse.json(
 			{ error: "Failed to fetch problems" },
 			{ status: 500 }

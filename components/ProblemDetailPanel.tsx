@@ -181,6 +181,9 @@ export default function ProblemDetailPanel({ problem, onClose, onUpdate }: Probl
             // effect below, turning it into a no-op).
             debouncedSaveRef.current(editNotes, editMistakes)
         }
+        // Save only when the user edits. Re-running when the saved problem
+        // changes would queue a save of stale edits against the new values.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [editNotes, editMistakes])
 
     // Flush any pending save when the panel unmounts or we switch to a

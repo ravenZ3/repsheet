@@ -2,7 +2,7 @@ import { NextResponse, NextRequest } from "next/server";
 // --- STEP 1: Import authentication tools ---
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/authOptions";
-import { errorResponse, PublicError } from "@/lib/apiError";
+import { errorResponse, PublicError, reportError } from "@/lib/apiError";
 
 // --- The rest of your code is excellent. We just need to wrap it in the security check. ---
 
@@ -43,7 +43,7 @@ async function getSlugFromId(id: string): Promise<string | null> {
       lastCacheTime = now;
       console.log("Cache refreshed successfully.");
     } catch (error) {
-      console.error("Error refreshing cache:", error);
+      reportError("leetcode/cache-refresh", error);
       // Don't block requests if cache refresh fails; just use old cache if available
     }
   }
