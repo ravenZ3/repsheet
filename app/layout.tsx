@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Merriweather, Playfair_Display, Fira_Code, Slabo_27px } from "next/font/google";
+import { Geist, Geist_Mono, Merriweather, Fira_Code } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import { AuthProvider } from "@/components/AuthProvider";
@@ -21,15 +21,10 @@ const geistMono = Geist_Mono({
 const merriweather = Merriweather({
   variable: "--font-merriweather",
   subsets: ["latin"],
-  weight: "400",
-});
-
-const playfair = Playfair_Display({
-  variable: "--font-playfair",
-  subsets: ["latin"],
-  weight: "700",
+  weight: ["400", "700"],
   style: ["normal", "italic"],
 });
+
 
 const firaCode = Fira_Code({
   variable: "--font-fira-code",
@@ -37,11 +32,6 @@ const firaCode = Fira_Code({
   weight: ["400", "500"],
 });
 
-const slabo = Slabo_27px({
-  variable: "--font-slabo",
-  subsets: ["latin"],
-  weight: "400",
-});
 
 export const metadata: Metadata = {
   title: "Repsheet",
@@ -56,7 +46,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark" style={{ colorScheme: "dark" }}>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${merriweather.variable} ${playfair.variable} ${firaCode.variable} ${slabo.variable} antialiased bg-[#F4F5F7] text-gray-900 dark:bg-[#0a0a0a] dark:text-[rgba(255,255,255,0.9)]`}
+        className={`${geistSans.variable} ${geistMono.variable} ${merriweather.variable} ${firaCode.variable} antialiased bg-[#F4F5F7] text-gray-900 dark:bg-[#0a0a0a] dark:text-[rgba(255,255,255,0.9)]`}
       >
         <AuthProvider>
           <div className="flex flex-col min-h-screen">

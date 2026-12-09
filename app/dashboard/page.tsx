@@ -174,7 +174,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 	return (
 		<div className="max-w-7xl mx-auto mt-6 px-4 space-y-6">
 			<div className="flex flex-col md:flex-row md:items-baseline md:justify-between px-2">
-				<h1 className="flex items-center gap-2 text-3xl sm:text-4xl lg:text-5xl italic text-gray-900 dark:text-white [font-family:var(--font-playfair)]">
+				<h1 className="flex items-center gap-2 text-3xl sm:text-4xl lg:text-5xl italic font-bold text-gray-900 dark:text-white [font-family:var(--font-merriweather)]">
 					Dashboard
 					<img src="/textures/critters/cat-hummingbird.gif" alt="" width={48} height={48} className="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 lg:w-14 lg:h-14 not-italic" />
 				</h1>

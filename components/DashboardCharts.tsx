@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react"
 import { Trophy } from "pixelarticons/react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Silkscreen } from "next/font/google"
+import { CARD_TITLE } from "@/lib/ui"
 import {
 	BarChart,
 	Bar,
@@ -122,7 +123,7 @@ function UpcomingContests() {
 
     return (
         <div className="bg-white dark:bg-[#111] p-3 sm:p-4 rounded-[16px] shadow-xl border border-gray-200 dark:border-white/[0.08] backdrop-blur-3xl flex-shrink-0">
-            <h2 className={`${pixelFont.className} text-[13px] tracking-tight text-gray-900 dark:text-[rgba(255,255,255,0.95)] mb-2 sm:mb-3 flex items-center`}>
+            <h2 className={`${CARD_TITLE} mb-2 sm:mb-3 flex items-center`}>
                 <Trophy className="w-4 h-4 mr-2 text-amber-500" /> Upcoming Contests
             </h2>
             <div className="space-y-1.5 sm:space-y-2 max-h-[220px] sm:max-h-none overflow-y-auto">
@@ -205,7 +206,7 @@ function SkillsMastery({ skills }: { skills?: ChartData }) {
 
     return (
         <div className="bg-white dark:bg-[#111] p-3 sm:p-5 rounded-[16px] shadow-xl border border-gray-200 dark:border-white/[0.08] backdrop-blur-3xl flex-shrink-0">
-            <h2 className={`${pixelFont.className} text-[13px] tracking-tight text-gray-900 dark:text-[rgba(255,255,255,0.95)] mb-2.5 sm:mb-4 flex items-center`}>
+            <h2 className={`${CARD_TITLE} mb-2.5 sm:mb-4 flex items-center`}>
                 Skills
             </h2>
             <div className="space-y-1">
@@ -379,13 +380,13 @@ export default function DashboardCharts({ data, progress }: { data: DashboardDat
 	return (
 		<div className="flex flex-col space-y-4">
 			{/* Global Platform Toggles */}
-			<div className={`${pixelFont.variable} flex justify-start`}>
+			<div className="flex justify-start">
 				<div className="inline-flex gap-1 p-1">
 					{['All', 'LeetCode', 'Codeforces'].map((plat) => (
 						<button
 							key={plat}
 							onClick={() => handlePlatformChange(plat)}
-							className={`px-2.5 sm:px-4 py-1.5 text-[10px] [font-family:var(--font-pixel)] tracking-wide transition-all duration-150 ${
+							className={`px-2.5 sm:px-4 py-1.5 text-[12px] font-medium transition-all duration-150 ${
 								currentPlatform === plat
 									? `${MC_PANEL_RECESSED} text-white`
 									: `${MC_PANEL} text-white hover:bg-[#9d9d9d]`
@@ -411,15 +412,15 @@ export default function DashboardCharts({ data, progress }: { data: DashboardDat
 				<div className="order-1 lg:order-none lg:col-span-7 space-y-3 sm:space-y-5">
 				<div className={`${pixelFont.variable} grid grid-cols-3 gap-2 sm:gap-3 lg:gap-4`}>
 					<div className={`${MC_PANEL_RECESSED} flex flex-col items-center justify-center py-2.5 px-2 gap-0.5 sm:py-5 sm:px-4 sm:gap-1.5`}>
-						<span className="text-[8px] sm:text-[10px] lg:text-xs [font-family:var(--font-pixel)] text-[#aaa] uppercase tracking-wide">Due today</span>
+						<span className="text-[11px] sm:text-[12px] lg:text-[13px] font-medium text-[#bbb]">Due today</span>
 						<span className="text-[28px] sm:text-[36px] lg:text-[44px] leading-none [font-family:var(--font-pixel)] text-white">{progress.dueToday}</span>
 					</div>
 					<div className={`${MC_PANEL_RECESSED} flex flex-col items-center justify-center py-2.5 px-2 gap-0.5 sm:py-5 sm:px-4 sm:gap-1.5`}>
-						<span className="text-[8px] sm:text-[10px] lg:text-xs [font-family:var(--font-pixel)] text-[#aaa] uppercase tracking-wide">Reviewed</span>
+						<span className="text-[11px] sm:text-[12px] lg:text-[13px] font-medium text-[#bbb]">Reviewed</span>
 						<span className="text-[28px] sm:text-[36px] lg:text-[44px] leading-none [font-family:var(--font-pixel)] text-[#55ff55]">{progress.reviewedToday}</span>
 					</div>
 					<div className={`${MC_PANEL_RECESSED} flex flex-col items-center justify-center py-2.5 px-2 gap-0.5 sm:py-5 sm:px-4 sm:gap-1.5`}>
-						<span className="text-[8px] sm:text-[10px] lg:text-xs [font-family:var(--font-pixel)] text-[#aaa] uppercase tracking-wide">{progress.backlog > 0 ? `~${progress.daysToClear}d to clear` : "Backlog"}</span>
+						<span className="text-[11px] sm:text-[12px] lg:text-[13px] font-medium text-[#bbb]">{progress.backlog > 0 ? `~${progress.daysToClear}d to clear` : "Backlog"}</span>
 						<span className={`text-[28px] sm:text-[36px] lg:text-[44px] leading-none [font-family:var(--font-pixel)] ${progress.backlog > 0 ? "text-[#ff5555]" : "text-white"}`}>+{progress.backlog}</span>
 					</div>
 				</div>
@@ -470,7 +471,7 @@ export default function DashboardCharts({ data, progress }: { data: DashboardDat
 				<div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
 					<div className="flex flex-col bg-white dark:bg-[#111] p-4 pt-5 shadow-xl rounded-[16px] border border-gray-200 dark:border-white/[0.08] h-[260px]">
                         <div className="flex justify-between items-center mb-1">
-                            <h3 className={`${pixelFont.className} text-[11px] tracking-tight text-gray-900 dark:text-[rgba(255,255,255,0.95)] flex items-center`}>
+                            <h3 className={`${CARD_TITLE} flex items-center`}>
                                 {currentPlatform === 'Codeforces' ? 'Rating Distribution' : 'Problem Difficulty'}
                             </h3>
                         </div>
@@ -566,7 +567,7 @@ export default function DashboardCharts({ data, progress }: { data: DashboardDat
                 {data.eloDistribution && data.eloDistribution.length > 0 && (
 				<div className="w-full h-[240px] flex flex-col bg-white dark:bg-[#111] p-4 pt-5 shadow-xl rounded-[16px] border border-gray-200 dark:border-white/[0.08]">
                     <div className="flex justify-between items-center mb-3">
-                        <h3 className={`${pixelFont.className} text-[12px] tracking-tight text-gray-900 dark:text-[rgba(255,255,255,0.95)] flex items-center`}>
+                        <h3 className={`${CARD_TITLE} flex items-center`}>
                             Elo Rating Distribution
                         </h3>
                     </div>
@@ -605,7 +606,7 @@ export default function DashboardCharts({ data, progress }: { data: DashboardDat
 				<div className="bg-white dark:bg-[#111] p-4 rounded-[16px] shadow-xl border border-gray-200 dark:border-white/[0.08] relative overflow-hidden backdrop-blur-3xl flex-shrink-0 h-[500px] flex flex-col min-h-0">
 					<div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-white/[0.12] to-transparent mix-blend-overlay pointer-events-none" />
 					<div className="flex items-center justify-between mb-4 flex-shrink-0">
-						<h2 className={`${pixelFont.className} text-[11px] tracking-tight text-gray-900 dark:text-[rgba(255,255,255,0.95)] whitespace-nowrap`}>
+						<h2 className={`${CARD_TITLE} whitespace-nowrap`}>
 							Recent Activity
 						</h2>
 						<div className="flex items-center gap-1.5">
