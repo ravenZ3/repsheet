@@ -30,7 +30,7 @@
         globalThis.RS_Overlay.showLogged(problem);
         return;
       }
-    } catch (e) {
+    } catch {
       // If the check fails, fall through to the normal prompt.
     }
 

@@ -478,7 +478,7 @@ export default function PatternsGraph({
           <span className="h-2.5 w-2.5 rounded-full bg-[#047857]" /> 75-99%
         </span>
         <span className="flex items-center gap-1">
-          <img src="/textures/grasstop.png" width={10} height={10} style={{ imageRendering: "pixelated" }} className="rounded-full" /> 100% mastered
+          <img src="/textures/grasstop.png" alt="" width={10} height={10} style={{ imageRendering: "pixelated" }} className="rounded-full" /> 100% mastered
         </span>
         <span className="flex items-center gap-1">
           <span className="h-2.5 w-2.5 rounded-full border-2 border-amber-500" /> has due reviews

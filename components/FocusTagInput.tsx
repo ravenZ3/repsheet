@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { parseFocusTag, formatFocusTag, type FocusTag } from '@/lib/focusTags';
+import { parseFocusTag, type FocusTag } from '@/lib/focusTags';
 
 export interface PatternOption {
   id: string;

@@ -12,7 +12,6 @@ import {
 	YAxis,
 	Tooltip,
 	ResponsiveContainer,
-	Legend,
 	AreaChart,
 	Area,
 } from "recharts"
