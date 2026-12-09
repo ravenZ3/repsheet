@@ -6,7 +6,7 @@ export const metadata: Metadata = {
 };
 
 const UPDATED = "June 29, 2026";
-const CONTACT = "ramjanestfern@gmail.com";
+const CONTACT = "ramjankhandelwal7@gmail.com";
 
 export default function PrivacyPolicyPage() {
   return (
