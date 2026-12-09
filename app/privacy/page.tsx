@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — Repsheet",
+  title: "Privacy Policy | Repsheet",
   description: "How the Repsheet website and browser extension handle your data.",
 };
 
@@ -41,9 +41,17 @@ export default function PrivacyPolicyPage() {
           <p className="leading-relaxed">
             When you rate a solved problem, the extension sends that problem&apos;s details and
             your rating to the Repsheet backend (<code>repsheet.vercel.app</code>), which stores
-            them in your account — the same data the website already saves. The extension keeps
+            them in your account: the same data the website already saves. The extension keeps
             no separate database of its own and stores nothing beyond minimal local settings in
             the browser.
+          </p>
+        </Section>
+
+        <Section title="The website">
+          <p className="leading-relaxed">
+            The website uses Vercel Web Analytics and Speed Insights to count page views and
+            measure page load speed. They set no cookies and record no personal identifiers;
+            Vercel reports only aggregate numbers. The extension does not load them.
           </p>
         </Section>
 

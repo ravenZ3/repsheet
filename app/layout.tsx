@@ -5,6 +5,8 @@ import ThemeToggle from "@/components/ThemeToggle";
 import Navbar from "@/components/Navbar";
 import { AuthProvider } from "@/components/AuthProvider";
 import FloatingAddButton from "@/components/FloatingAddButton";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -70,6 +72,8 @@ export default function RootLayout({
 
           <FloatingAddButton />
         </AuthProvider>
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );
