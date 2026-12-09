@@ -20,7 +20,7 @@ export default function Navbar() {
   const pathname = usePathname();
   const { status } = useSession();
   const [isMenuOpen, setIsMenuOpen] = useState(false); // State to manage the mobile menu
-  const [showPatterns, setShowPatterns] = useState(false);
+  const [showPatterns, setShowPatterns] = useState(true);
 
   useEffect(() => {
     if (status !== 'authenticated') return;

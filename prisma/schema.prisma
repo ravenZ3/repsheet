@@ -51,7 +51,7 @@ model User {
   codeforcesHandle String?
   codeforcesLastSyncId Int?
   fsrsTargetRetention Float @default(0.90)
-  showPatterns     Boolean @default(false)
+  showPatterns     Boolean @default(true)
   focusTags        String[] @default([])
   activeFocus      String?
   accounts         Account[]

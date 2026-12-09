@@ -18,7 +18,7 @@ export default function SettingsDialog() {
   const [open, setOpen] = useState(false);
   const [limit, setLimit] = useState(20);
   const [targetRetention, setTargetRetention] = useState(0.90);
-  const [showPatterns, setShowPatterns] = useState(false);
+  const [showPatterns, setShowPatterns] = useState(true);
   const [focusTags, setFocusTags] = useState<string[]>([]);
   const [focusPatterns, setFocusPatterns] = useState<PatternOption[]>([]);
   const [focusSkills, setFocusSkills] = useState<string[]>([]);
