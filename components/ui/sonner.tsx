@@ -1,12 +1,9 @@
 "use client"
 
-import { Silkscreen } from "next/font/google"
 import { Toaster as Sonner, ToasterProps } from "sonner"
 
-const pixelFont = Silkscreen({ weight: "400", subsets: ["latin"] })
-
 // Toasts styled like the rest of Repsheet: a square dark panel with the
-// Minecraft-style bevel and hard black drop shadow, a pixel-font title, and a
+// Minecraft-style bevel and hard black drop shadow, a serif title, and a
 // colored left edge for the kind of message.
 const PANEL =
   "!rounded-none !border-0 !bg-[#1a1a1a] !text-white " +
@@ -18,7 +15,7 @@ const Toaster = ({ ...props }: ToasterProps) => (
     toastOptions={{
       classNames: {
         toast: `${PANEL} !border-l-4 !border-l-[#8b8b8b] !gap-3 !py-3 !px-4`,
-        title: `${pixelFont.className} !text-[11px] !tracking-wide !uppercase`,
+        title: "!text-[14px] [font-family:var(--font-merriweather)]",
         description: "!text-[13px] !text-gray-300",
         success: "!border-l-[#4ade80]",
         error: "!border-l-[#f87171]",

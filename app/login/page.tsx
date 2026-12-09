@@ -137,8 +137,9 @@ export default function LoginPage() {
         className="w-full max-w-md"
       >
         <div
-          className="h-28 w-full border-4 border-b-0 border-black bg-cover bg-center"
-          style={{ backgroundImage: "url(/textures/sunset-bg.gif)", imageRendering: "pixelated" }}
+          className="h-32 w-full border-4 border-b-0 border-black bg-cover"
+          // The figure sits low in the scene, so crop toward it rather than the sky.
+          style={{ backgroundImage: "url(/textures/sunset-bg.gif)", backgroundPosition: "45% 82%", imageRendering: "pixelated" }}
           aria-hidden="true"
         />
         <Card className="shadow-lg rounded-none border-4 border-black">

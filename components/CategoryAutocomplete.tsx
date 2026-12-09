@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Input } from "@/components/ui/input"
 import { motion, AnimatePresence } from "framer-motion"
+import { FIELD_INPUT, FIELD_LABEL } from "@/lib/ui"
 
 const CATEGORY_SUGGESTIONS = [
   "Arrays",
@@ -91,12 +92,9 @@ export default function CategoryAutocomplete({
   }, [])
 
   return (
-    <div className="space-y-1 relative" ref={containerRef}>
-      <label
-        htmlFor={id}
-        className="text-[13px] font-semibold text-gray-700 dark:text-[#888] tracking-wide block"
-      >
-        Categories <span className="text-rose-500/80">*</span>
+    <div className="space-y-1.5 relative" ref={containerRef}>
+      <label htmlFor={id} className={FIELD_LABEL}>
+        Categories <span className="text-rose-400">*</span>
       </label>
       <Input
         ref={inputRef}
@@ -109,9 +107,7 @@ export default function CategoryAutocomplete({
         onFocus={() => setOpen(true)}
         onKeyDown={handleKeyDown}
         placeholder="Arrays, Dynamic Programming, Trees"
-        className={`transition-all duration-200 focus:ring-0 bg-gray-50/50 dark:bg-white/[0.02] text-gray-900 dark:text-[rgba(255,255,255,0.9)] border-gray-200 dark:border-white/[0.06] focus:border-gray-400 dark:focus:border-white/[0.2] text-[13px] h-9 ${
-          error ? "border-red-500/50 dark:border-rose-500/50" : ""
-        }`}
+        className={`${FIELD_INPUT} ${error ? "border-rose-500/60" : ""}`}
       />
 
       <AnimatePresence>
@@ -121,7 +117,7 @@ export default function CategoryAutocomplete({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.2 }}
-            className="border rounded-[10px] mt-1 bg-white dark:bg-[#111] border-gray-200 dark:border-white/[0.08] z-20 absolute w-[300px] max-h-[200px] overflow-y-auto shadow-2xl"
+            className="border rounded-none mt-1 bg-[#111] border-white/10 z-20 absolute w-full max-w-[320px] max-h-[200px] overflow-y-auto shadow-[3px_3px_0_0_#000]"
           >
             <div className="p-1">
               {filteredSuggestions.map((cat, i) => (
