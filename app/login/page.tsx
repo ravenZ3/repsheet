@@ -5,6 +5,7 @@ import { Eye, EyeOff, Github, Chrome, Mail, Lock, User, ArrowRight, Loader2 } fr
 import { motion } from 'framer-motion'
 import { signIn } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
@@ -267,6 +268,14 @@ export default function LoginPage() {
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+
+              {activeTab === 'login' && (
+                <div className="flex justify-end">
+                  <Link href="/forgot-password" className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">
+                    Forgot password?
+                  </Link>
+                </div>
+              )}
 
               <Button
                 type="submit"

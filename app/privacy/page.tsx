@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SUPPORT_EMAIL } from "@/lib/links";
 
 export const metadata: Metadata = {
   title: "Privacy Policy | Repsheet",
@@ -6,7 +7,7 @@ export const metadata: Metadata = {
 };
 
 const UPDATED = "June 29, 2026";
-const CONTACT = "ramjankhandelwal7@gmail.com";
+const CONTACT = SUPPORT_EMAIL;
 
 export default function PrivacyPolicyPage() {
   return (
