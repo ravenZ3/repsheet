@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Repsheet",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Spaced repetition for DSA. Rate LeetCode and Codeforces problems when you solve them and get reviews scheduled with FSRS.",
   "permissions": [
     "cookies",
