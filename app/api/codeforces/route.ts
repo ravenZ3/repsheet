@@ -1,6 +1,7 @@
 import { NextResponse, NextRequest } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/authOptions";
+import { errorResponse, PublicError } from "@/lib/apiError";
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -41,12 +42,12 @@ export async function POST(req: NextRequest) {
     // Hit the standings route which universally tracks all Gyms, Contests, and regular problem sets dynamically
     const cfReq = await fetch(`https://codeforces.com/api/contest.standings?contestId=${contestId}&from=1&count=1`);
     if (!cfReq.ok) {
-        throw new Error("Codeforces API rejected request. Contest might not exist or isn't public.");
+        throw new PublicError("Codeforces API rejected request. Contest might not exist or isn't public.", 502);
     }
 
     const cfData = await cfReq.json();
     if (cfData.status !== "OK") {
-        throw new Error(cfData.comment || "Could not retrieve contest data");
+        throw new PublicError(cfData.comment || "Could not retrieve contest data", 502);
     }
 
     const problems = cfData.result?.problems || [];
@@ -81,7 +82,7 @@ export async function POST(req: NextRequest) {
     });
 
   } catch (error: unknown) {
-    console.error("API Error fetching Codeforces data:", error);
-    return NextResponse.json({ success: false, error: (error as Error).message || "An unknown error occurred" }, { status: 500 });
+    const { status, message } = errorResponse("codeforces", error, "Failed to fetch Codeforces data");
+    return NextResponse.json({ success: false, error: message }, { status });
   }
 }

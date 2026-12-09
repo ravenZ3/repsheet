@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 // STEP 1: Import the tools needed for authentication
 import { getServerSession } from 'next-auth/next'
 import { authOptions } from '@/lib/authOptions' // Ensure this path is correct
+import { errorResponse } from "@/lib/apiError";
 
 export async function DELETE(req: NextRequest) {
   // STEP 2: Get the user's session to identify who is making this request
@@ -43,8 +44,7 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ success: true }, { status: 200 });
     
   } catch (err) {
-    console.error("[API_DELETE_ERROR]", err);
-    const errorMessage = err instanceof Error ? err.message : 'Failed to delete problem';
-    return NextResponse.json({ error: errorMessage }, { status: 500 });
+    const { status, message } = errorResponse("review/delete", err, "Failed to delete problem");
+    return NextResponse.json({ error: message }, { status });
   }
 }

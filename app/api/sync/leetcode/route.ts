@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/authOptions";
+import { errorResponse, PublicError } from "@/lib/apiError";
 
 const LEETCODE_API_ENDPOINT = "https://leetcode.com/graphql";
 
@@ -44,12 +45,12 @@ export async function POST() {
       }),
     ]);
 
-    if (!recentRes.ok) throw new Error("Failed to fetch recent submissions from LeetCode.");
+    if (!recentRes.ok) throw new PublicError("Failed to fetch recent submissions from LeetCode.", 502);
     const recentData = await recentRes.json();
     const submissions = recentData?.data?.recentAcSubmissionList;
 
     if (!submissions || !Array.isArray(submissions)) {
-         throw new Error("Invalid response from LeetCode or username not found.");
+         throw new PublicError("Invalid response from LeetCode or username not found.", 502);
     }
 
     // Total distinct problems solved, from the profile stats ("All" bucket).
@@ -188,7 +189,7 @@ export async function POST() {
     }, { status: 200 });
 
   } catch (error: unknown) {
-    console.error("Sync error:", error);
-    return NextResponse.json({ error: (error as Error).message || "Sync pipeline failed" }, { status: 500 });
+    const { status, message } = errorResponse("sync/leetcode", error, "LeetCode sync failed");
+    return NextResponse.json({ error: message }, { status });
   }
 }

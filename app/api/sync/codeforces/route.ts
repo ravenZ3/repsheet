@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/authOptions";
+import { errorResponse, PublicError } from "@/lib/apiError";
 
 export async function POST() {
   const session = await getServerSession(authOptions);
@@ -21,10 +22,10 @@ export async function POST() {
 
     // Heavy pagination fetch grabbing up to last 1000 solves to cover substantial history dynamically
     const cfReq = await fetch(`https://codeforces.com/api/user.status?handle=${user.codeforcesHandle}&from=1&count=1000`);
-    if (!cfReq.ok) throw new Error("Codeforces API rejected request");
+    if (!cfReq.ok) throw new PublicError("Codeforces API rejected request", 502);
     
     const cfData = await cfReq.json();
-    if (cfData.status !== "OK") throw new Error(cfData.comment || "Codeforces fetch failed");
+    if (cfData.status !== "OK") throw new PublicError(cfData.comment || "Codeforces fetch failed", 502);
 
     const submissions = cfData.result;
     let synced = 0;
@@ -142,7 +143,7 @@ export async function POST() {
     return NextResponse.json({ success: true, synced, skipped }, { status: 200 });
 
   } catch (error: unknown) {
-    console.error("Codeforces Sync error:", error);
-    return NextResponse.json({ error: (error as Error).message || "Codeforces Sync pipeline failed" }, { status: 500 });
+    const { status, message } = errorResponse("sync/codeforces", error, "Codeforces sync failed");
+    return NextResponse.json({ error: message }, { status });
   }
 }
