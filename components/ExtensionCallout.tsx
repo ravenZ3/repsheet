@@ -12,7 +12,7 @@ export default function ExtensionCallout({ className }: { className?: string }) 
   const live = STORES.filter((s) => s.href)
   const pending = STORES.filter((s) => !s.href).map((s) => s.name)
   return (
-    <div className={cn("border-l-4 border-[#8b8b8b] bg-black/20 px-4 py-3", className)}>
+    <div className={cn("border-l-4 border-[#8b8b8b] bg-[#111] px-4 py-3", className)}>
       <p className="text-[14px] text-white [font-family:var(--font-merriweather)]">Browser extension</p>
       <p className="mt-1 text-[13px] text-gray-400">
         Rate a problem right on LeetCode or Codeforces when you get Accepted, and see what is due from the toolbar.

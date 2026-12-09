@@ -16,6 +16,7 @@ import VineRope, { type VineSprite } from "@/components/VineRope"
 import SakuraPetals from "@/components/SakuraPetals"
 import Butterfly from "@/components/Butterfly"
 import SpriteCritter from "@/components/SpriteCritter"
+import ExtensionCallout from "@/components/ExtensionCallout"
 
 // Denser foliage: a sprite at nearly every other rope point instead of one
 // every five, cycling through all available plant textures plus the sakura
@@ -141,12 +142,31 @@ export default async function Home() {
 					</section>
 				</div>
 
-				{/* Accordion Section */}
+				{/* What it does, in plain words, before any scheduler detail. */}
+				<section className="relative z-10 max-w-3xl mx-auto mb-10 px-1">
+					<h2 className="text-2xl italic text-white mb-5 [font-family:var(--font-playfair)]">How it works</h2>
+					<ol className="grid gap-4 sm:grid-cols-3">
+						{[
+							["Solve", "Import your LeetCode and Codeforces history, or add problems as you solve them."],
+							["Come back", "Each problem returns right before you would forget it. Harder ones return sooner."],
+							["Rate it", "Solve it again and say how it went. That decides when you see it next."],
+						].map(([title, body], i) => (
+							<li key={title} className="border border-white/[0.08] bg-[#111] p-4">
+								<p className="text-[15px] text-white [font-family:var(--font-merriweather)]">
+									<span className="text-gray-500">{i + 1}.</span> {title}
+								</p>
+								<p className="mt-1.5 text-[13px] text-gray-400">{body}</p>
+							</li>
+						))}
+					</ol>
+					<ExtensionCallout className="mt-4" />
+				</section>
+
+				{/* Scheduler details, collapsed: useful, but not the first thing a visitor needs. */}
 				<Accordion
 					type="single"
 					collapsible
 					className="max-w-3xl mx-auto"
-					defaultValue="item-1"
 				>
 					<AccordionItem value="item-1">
 						<AccordionTrigger>how fsrs works</AccordionTrigger>
