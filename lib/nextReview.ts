@@ -21,3 +21,25 @@ export function describeNextReview(next: Date | string | null | undefined, now: 
   const years = Math.round(days / 365)
   return `Next review in ${years} ${years === 1 ? "year" : "years"}`
 }
+
+/** Whole calendar days from `now` to `date` (negative in the past), by local date. */
+export function calendarDaysFrom(date: Date | string | number, now: Date | number): number {
+  const a = new Date(date)
+  const b = new Date(now)
+  const start = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  return Math.round((start(a) - start(b)) / DAY)
+}
+
+/** List label: "overdue", "due today", "due tomorrow", "due in 5d". */
+export function dueLabel(next: Date | string, now: Date | number): string {
+  const days = calendarDaysFrom(next, now)
+  if (days < 0) return "overdue"
+  if (days === 0) return "due today"
+  if (days === 1) return "due tomorrow"
+  return `due in ${days}d`
+}
+
+/** Days since a review, never negative: 0 means today. */
+export function daysSince(date: Date | string, now: Date | number): number {
+  return Math.max(0, -calendarDaysFrom(date, now))
+}
