@@ -400,14 +400,15 @@ export default function DashboardCharts({ data, progress }: { data: DashboardDat
 			{/* One unified grid: sidebar (contests + skills) at 3/10, main
 			    content (progress pills + charts + activity) at 7/10. */}
 			<div className="grid grid-cols-1 lg:grid-cols-10 gap-3 sm:gap-5 items-start">
-				<div className="lg:col-span-3 space-y-3 sm:space-y-5">
+				{/* On phones the review stats and charts lead; contests and skills follow. */}
+				<div className="order-2 lg:order-none lg:col-span-3 space-y-3 sm:space-y-5">
 					<UpcomingContests />
 					<div className="sticky top-24">
 						<SkillsMastery skills={data.skills} />
 					</div>
 				</div>
 
-				<div className="lg:col-span-7 space-y-3 sm:space-y-5">
+				<div className="order-1 lg:order-none lg:col-span-7 space-y-3 sm:space-y-5">
 				<div className={`${pixelFont.variable} grid grid-cols-3 gap-2 sm:gap-3 lg:gap-4`}>
 					<div className={`${MC_PANEL_RECESSED} flex flex-col items-center justify-center py-2.5 px-2 gap-0.5 sm:py-5 sm:px-4 sm:gap-1.5`}>
 						<span className="text-[8px] sm:text-[10px] lg:text-xs [font-family:var(--font-pixel)] text-[#aaa] uppercase tracking-wide">Due today</span>

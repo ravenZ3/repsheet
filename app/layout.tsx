@@ -44,7 +44,7 @@ const slabo = Slabo_27px({
 });
 
 export const metadata: Metadata = {
-  title: "RepSheet",
+  title: "Repsheet",
   description: "Spaced repetition DSA helper.",
 };
 

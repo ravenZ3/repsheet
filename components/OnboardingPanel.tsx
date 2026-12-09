@@ -38,7 +38,7 @@ export default function OnboardingPanel() {
         <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-white/[0.12] to-transparent mix-blend-overlay pointer-events-none" />
 
         <h1 className="text-2xl italic text-gray-900 dark:text-white [font-family:var(--font-playfair)]">
-          Welcome to RepSheet
+          Welcome to Repsheet
         </h1>
         <p className="text-[13px] text-gray-500 dark:text-[#888] mt-2 mb-6">
           Connect your LeetCode or Codeforces to pull in everything you&apos;ve already

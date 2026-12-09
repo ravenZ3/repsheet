@@ -52,8 +52,8 @@ export default function Navbar() {
   return (
     <nav className="bg-background/80 backdrop-blur-sm border-b border-border sticky top-0 z-50">
       <div className="max-w-4xl mx-auto flex justify-between items-center px-4 py-3">
-        <Link href="/" className={`${pixelFont.className} text-base text-foreground`}>
-          RepSheet
+        <Link href="/" className={`${pixelFont.className} text-base text-foreground`} aria-label="Repsheet home">
+          REPSHEET
         </Link>
 
         {/* Mobile menu button, visible only on smaller screens */}
