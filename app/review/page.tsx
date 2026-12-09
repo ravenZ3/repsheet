@@ -12,6 +12,7 @@ import { getCatalog } from '@/lib/patterns';
 import { buildPatternView, splitPatternProblems, type MatchableProblem } from '@/lib/patterns/match';
 import { resolveFocusChips, type FocusChip } from '@/lib/focusChips';
 import { reportError } from "@/lib/apiError";
+import { buildGlobalQueue } from '@/lib/reviewQueue';
 
 export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ topic?: string, state?: string, pattern?: string }> }) {
   const today = new Date();
@@ -108,80 +109,29 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
         take: 50, // Pull up to 50 items for focused practice mode
       });
     } else {
-      // --- Global queue: due patterns (one representative problem each) +
-      // due starred problems. Rating the representative advances its
-      // pattern's PatternProgress (see app/review/mark/route.ts), not the
-      // shown Problem's own FSRS fields. ---
+      // --- Global queue (see lib/reviewQueue.ts): due patterns, starred
+      // problems, then problems outside the pattern catalog. ---
       const remainingQuota = Math.max(0, limit - reviewedToday);
 
-      const [duePatterns, dueStarred, allProblems] = await Promise.all([
+      const [progressRows, allProblems] = await Promise.all([
         prisma.patternProgress.findMany({
-          where: { userId: session.user.id, nextReviewDate: { lte: today } },
-          orderBy: { nextReviewDate: 'asc' },
-        }),
-        prisma.problem.findMany({
-          where: { userId: session.user.id, isStarred: true, nextReviewDate: { lte: today } },
-          orderBy: { nextReviewDate: 'asc' },
+          where: { userId: session.user.id },
+          select: { patternId: true, nextReviewDate: true, lastRating: true },
         }),
         prisma.problem.findMany({ where: { userId: session.user.id } }),
       ]);
 
-      totalDue = duePatterns.length + dueStarred.length;
+      const queue = buildGlobalQueue(getCatalog(), allProblems, progressRows, today);
+      totalDue = queue.entries.length;
+      suggestions = queue.suggestions;
 
-      const catalog = getCatalog();
-      const matchable: MatchableProblem[] = allProblems.map((p) => ({
-        id: p.id,
-        name: p.name,
-        link: p.link,
-        platform: p.platform,
-        nextReviewDate: p.nextReviewDate,
-        lastRating: p.lastRating,
-        isStarred: p.isStarred,
-      }));
-      const progressMap = new Map(duePatterns.map((pp) => [pp.patternId, { nextReviewDate: pp.nextReviewDate, lastRating: pp.lastRating }]));
       const byId = new Map(allProblems.map((p) => [p.id, p]));
-      const views = buildPatternView(catalog, matchable, progressMap, today);
-
-      // A due PatternProgress row only ever exists because some solved
-      // problem in that pattern was reviewed before — so there's always at
-      // least one solved match to pick a representative from. Pick the one
-      // most recently reviewed (closest proxy for "what did I just reinforce").
-      //
-      // One problem can match several catalog patterns, so the same problem
-      // can end up the best candidate for two different due patterns — rating
-      // it once schedules all of them (see findPatternsForProblem usage in
-      // app/review/mark/route.ts), so render it as a single card and just
-      // merge the label rather than showing a duplicate-keyed second card.
-      const patternRepresentatives: typeof allProblems = [];
-      const usedProblemIds = new Set<string>();
-      for (const pp of duePatterns) {
-        const view = views.find((v) => v.id === pp.patternId);
-        if (!view) continue;
-        const { due, inProgress, notSolved } = splitPatternProblems(view);
-        const candidate = [...due, ...inProgress]
-          .map((cv) => (cv.problemId ? byId.get(cv.problemId) : null))
-          .filter((p): p is (typeof allProblems)[number] => Boolean(p))
-          .sort((a, b) => (b.lastReview?.getTime() ?? 0) - (a.lastReview?.getTime() ?? 0))[0];
-        if (candidate) {
-          const existingMeta = queueMeta[candidate.id];
-          if (existingMeta?.kind === 'pattern') {
-            existingMeta.patternName = `${existingMeta.patternName} + ${view.name}`;
-          } else {
-            if (!usedProblemIds.has(candidate.id)) patternRepresentatives.push(candidate);
-            usedProblemIds.add(candidate.id);
-            queueMeta[candidate.id] = { kind: 'pattern', patternName: view.name };
-          }
-        }
-        // Surface one unsolved problem from the pattern as a discovery
-        // suggestion alongside the review (doesn't count toward totalDue).
-        if (notSolved[0]) suggestions.push({ name: notSolved[0].name, url: notSolved[0].url, difficulty: notSolved[0].difficulty });
+      const shown = queue.entries.slice(0, remainingQuota);
+      problems = shown.map((e) => byId.get(e.problemId)).filter((p): p is Problem => Boolean(p));
+      for (const e of shown) {
+        if (e.kind === 'pattern') queueMeta[e.problemId] = { kind: 'pattern', patternName: e.patternName };
+        else if (e.kind === 'starred') queueMeta[e.problemId] = { kind: 'starred' };
       }
-      const dueStarredDeduped = dueStarred.filter((p) => !usedProblemIds.has(p.id));
-      for (const p of dueStarredDeduped) {
-        queueMeta[p.id] = { kind: 'starred' };
-      }
-
-      problems = remainingQuota > 0 ? [...patternRepresentatives, ...dueStarredDeduped].slice(0, remainingQuota) : [];
     }
   } catch (err) {
     const { ref } = reportError('review/page', err);

@@ -8,6 +8,7 @@ import { buildPatternView, splitPatternProblems, type MatchableProblem, type Pat
 import { computeRecall } from "@/lib/fsrs";
 import { buildPatternFocusLists, byRecallAsc, type ProblemRow, type UnsolvedRow } from "@/lib/extensionFocus";
 import { errorResponse } from "@/lib/apiError";
+import { buildGlobalQueue, dueCounts } from "@/lib/reviewQueue";
 
 interface ActiveFocusSummary {
   kind: "pattern" | "skill";
@@ -107,18 +108,21 @@ export async function GET(req: NextRequest) {
     ]);
     const patternProgress = new Map(progress.map((p) => [p.patternId, { nextReviewDate: p.nextReviewDate, lastRating: p.lastRating }]));
 
-    let totalDue = 0;
+    // Same queue as the website (lib/reviewQueue.ts), so the badge count
+    // matches the review page instead of counting every past-due problem.
+    const queue = buildGlobalQueue(getCatalog(), problems, progress, now);
+    const byId = new Map(problems.map((p) => [p.id, p]));
+    const totalDue = queue.entries.length;
+    const dueRows: ProblemRow[] = queue.entries
+      .map((e) => byId.get(e.problemId))
+      .filter((p): p is (typeof problems)[number] => p != null)
+      .map((p) => ({ name: p.name, url: p.link, recall: computeRecall(p, now) }))
+      .sort(byRecallAsc);
     let reviewedToday = 0;
-    const dueRows: ProblemRow[] = [];
     for (const p of problems) {
-      if (p.nextReviewDate && p.nextReviewDate <= now) {
-        totalDue++;
-        dueRows.push({ name: p.name, url: p.link, recall: computeRecall(p, now) });
-      }
       if (p.lastReview && p.lastReview >= todayStart && p.lastReview < todayEnd) reviewedToday++;
     }
-    dueRows.sort(byRecallAsc);
-    const cappedDue = Math.min(totalDue, limit);
+    const counts = dueCounts(totalDue, reviewedToday, limit);
 
     const activeFocus = computeActiveFocus(problems, user?.activeFocus, patternProgress, now);
 
@@ -126,8 +130,8 @@ export async function GET(req: NextRequest) {
     // global queue (review/page.tsx scopes totalDue to the focus and forces
     // backlog to 0). Reviewed stays global, matching the website. Outside a
     // focus they fall back to the global due/backlog computation.
-    const dueToday = activeFocus ? activeFocus.count : Math.max(0, cappedDue - reviewedToday);
-    const backlog = activeFocus ? 0 : Math.max(0, totalDue - cappedDue);
+    const dueToday = activeFocus ? activeFocus.count : counts.dueToday;
+    const backlog = activeFocus ? 0 : counts.backlog;
 
     return corsJson(req, {
       success: true,

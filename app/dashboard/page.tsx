@@ -9,6 +9,8 @@ import OnboardingPanel from "@/components/OnboardingPanel"
 import FocusChips from "@/components/FocusChips"
 import LightningMage from "@/components/LightningMage"
 import { resolveFocusChips } from "@/lib/focusChips"
+import { buildGlobalQueue, dueCounts } from "@/lib/reviewQueue"
+import { getCatalog } from "@/lib/patterns"
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ platform?: string }> }) {
 	const session = await getServerSession(authOptions)
@@ -43,7 +45,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 		}),
 		prisma.problem.findMany({
 			where: baseWhere,
-			select: { id: true, name: true, isStuck: true, difficulty: true, dateSolved: true, nextReviewDate: true, lastReview: true, platform: true, platformRating: true, category: true, fsrsState: true, link: true, isStarred: true },
+			select: { id: true, name: true, isStuck: true, difficulty: true, dateSolved: true, nextReviewDate: true, lastReview: true, lastRating: true, platform: true, platformRating: true, category: true, fsrsState: true, link: true, isStarred: true },
 		}),
 		prisma.review.findMany({
 			where: {
@@ -54,39 +56,35 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 		}),
 		prisma.patternProgress.findMany({
 			where: { userId: session.user.id },
-			select: { nextReviewDate: true, fsrsState: true },
+			select: { patternId: true, nextReviewDate: true, lastRating: true, fsrsState: true },
 		}),
 	])
 	const limit = user?.dailyReviewLimit || 20;
 	const focusChips = resolveFocusChips(user?.focusTags ?? []);
 
-	// Due/relearning counts are pattern-granular now (plus starred problems,
-	// which keep individual FSRS tracking) — not one count per bulk-synced
-	// Problem, which is what let the backlog grow unboundedly before.
-	let totalDue = 0;
+	// Due counts come from the same queue the review page shows (see
+	// lib/reviewQueue.ts), so the dashboard can never disagree with it.
+	const totalDue = buildGlobalQueue(getCatalog(), problems, patternProgress, now).entries.length;
 	let reviewedToday = 0;
 	let relearningCount = 0;
 
 	for (const pp of patternProgress) {
-		if (pp.nextReviewDate && pp.nextReviewDate <= now) totalDue++;
 		if (pp.fsrsState === 3) relearningCount++;
 	}
 	for (const p of problems) {
-		if (p.isStarred && p.nextReviewDate && p.nextReviewDate <= now) totalDue++;
 		if (p.isStarred && p.fsrsState === 3) relearningCount++;
 		if (p.lastReview && p.lastReview >= todayStart && p.lastReview < todayEnd) {
 			reviewedToday++;
 		}
 	}
 
-	const cappedDue = Math.min(totalDue, limit);
-	const backlog = Math.max(0, totalDue - cappedDue);
+	const { dueToday, backlog } = dueCounts(totalDue, reviewedToday, limit);
 	const daysToClear = limit > 0 && backlog > 0 ? Math.ceil(backlog / limit) : 0;
 
 	const progress = {
-		dueToday: Math.max(0, cappedDue - reviewedToday),
+		dueToday,
 		reviewedToday: reviewedToday,
-		backlog: backlog,
+		backlog,
 		daysToClear: daysToClear,
         limit: limit,
         relearningCount
