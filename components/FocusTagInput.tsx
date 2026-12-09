@@ -57,14 +57,14 @@ export default function FocusTagInput({
     return [...p, ...s];
   }, [patterns, skills]);
 
-  const selected = new Set(value);
+  const selected = useMemo(() => new Set(value), [value]);
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return allSuggestions
       .filter((s) => !selected.has(s.tag))
       .filter((s) => (q ? s.label.toLowerCase().includes(q) : true))
       .slice(0, 50);
-  }, [allSuggestions, query, value]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [allSuggestions, query, selected]);
 
   const add = (tag: string) => {
     if (!selected.has(tag)) onChange([...value, tag]);

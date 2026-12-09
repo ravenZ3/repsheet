@@ -36,7 +36,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   let focusTitle: string | undefined;
   let suggestions: PracticeSuggestion[] = [];
   let focusChips: FocusChip[] = [];
-  let queueMeta: Record<string, QueueMeta> = {};
+  const queueMeta: Record<string, QueueMeta> = {};
 
   try {
     const user = await prisma.user.findUnique({
