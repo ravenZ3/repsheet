@@ -484,7 +484,9 @@ export default function ProblemDetail({ problem, onUpdate, onClose }: ProblemDet
             {isDue && (
                 <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b border-white/[0.04]">
                     <p className="text-[13px] text-gray-300 [font-family:var(--font-merriweather)]">
-                        Due for review. Solve it again, then rate how it went.
+                        {problem.lastReview
+                            ? "Due for review. Solve it again, then rate how it went."
+                            : "How hard was it? Your rating sets its first review."}
                     </p>
                     <div className="flex items-center gap-2">
                         <RatingCircles value={rating} onChange={setRating} disabled={reviewing} />
