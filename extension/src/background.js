@@ -5,7 +5,7 @@
 const RS = globalThis.browser || globalThis.chrome;
 
 const CONFIG = {
-  BASE_URL: "http://localhost:3000",
+  BASE_URL: "https://repsheet.vercel.app",
   SESSION_COOKIE_NAMES: ["__Secure-next-auth.session-token", "next-auth.session-token"],
   SESSION_HEADER: "x-repsheet-session",
   BADGE_REFRESH_MINUTES: 30,

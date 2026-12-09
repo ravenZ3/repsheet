@@ -1,17 +1,22 @@
 {
   "manifest_version": 3,
-  "name": "Repsheet — Capture & Review",
-  "version": "0.1.0",
-  "description": "Capture and FSRS-rate competitive programming problems the moment you solve them, plus review reminders.",
-  "permissions": ["cookies", "storage", "alarms"],
+  "name": "Repsheet",
+  "version": "0.1.1",
+  "description": "Spaced repetition for DSA. Rate LeetCode and Codeforces problems when you solve them and get reviews scheduled with FSRS.",
+  "permissions": [
+    "cookies",
+    "storage",
+    "alarms"
+  ],
   "host_permissions": [
     "https://leetcode.com/*",
     "https://codeforces.com/*",
-    "https://repsheet.vercel.app/*",
-    "http://localhost:3000/*"
+    "https://repsheet.vercel.app/*"
   ],
   "background": {
-    "scripts": ["src/background.js"]
+    "scripts": [
+      "src/background.js"
+    ]
   },
   "icons": {
     "16": "icons/icon-16.png",
@@ -48,7 +53,14 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "repsheet@repsheet.app",
-      "strict_min_version": "115.0"
+      "strict_min_version": "115.0",
+      "data_collection_permissions": {
+        "required": [
+          "authenticationInfo",
+          "websiteContent",
+          "browsingActivity"
+        ]
+      }
     }
   }
 }
