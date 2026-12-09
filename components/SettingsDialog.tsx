@@ -22,7 +22,7 @@ export default function SettingsDialog() {
   const [focusTags, setFocusTags] = useState<string[]>([]);
   const [focusPatterns, setFocusPatterns] = useState<PatternOption[]>([]);
   const [focusSkills, setFocusSkills] = useState<string[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(open);
   const [saving, setSaving] = useState(false);
   const [leetcodeUsername, setLeetcodeUsername] = useState("");
   const [syncing, setSyncing] = useState(false);
@@ -33,9 +33,16 @@ export default function SettingsDialog() {
   const [isCFLocked, setIsCFLocked] = useState(false);
   const [cfOriginalUsername, setCfOriginalUsername] = useState("");
 
+  // Show the spinner as soon as the dialog opens. Set during render (keyed on
+  // `open`) rather than inside the effect, which only starts the fetches.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setLoading(true);
+  }
+
   useEffect(() => {
     if (open) {
-      setLoading(true);
       fetch('/api/settings')
         .then((res) => res.json())
         .then((data) => {

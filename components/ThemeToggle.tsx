@@ -1,29 +1,36 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
+
+// The <html> "dark" class is the source of truth for the theme. React reads it
+// through useSyncExternalStore instead of mirroring it into state, so the icon
+// can never drift from what the page actually shows.
+const THEME_EVENT = 'themechange'
+
+function subscribe(onChange: () => void) {
+	window.addEventListener(THEME_EVENT, onChange)
+	return () => window.removeEventListener(THEME_EVENT, onChange)
+}
+
+const getSnapshot = () => document.documentElement.classList.contains('dark')
+const getServerSnapshot = () => false
+
+function setTheme(dark: boolean) {
+	document.documentElement.classList.toggle('dark', dark)
+	window.dispatchEvent(new Event(THEME_EVENT))
+}
 
 export default function ThemeToggle() {
-	const [isDark, setIsDark] = useState(false)
+	const isDark = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
 
 	useEffect(() => {
-		const saved = localStorage.getItem('theme')
-		if (saved === 'dark') {
-			document.documentElement.classList.add('dark')
-			setIsDark(true)
-		}
+		if (localStorage.getItem('theme') === 'dark') setTheme(true)
 	}, [])
 
 	const toggle = () => {
-		const html = document.documentElement
-		if (html.classList.contains('dark')) {
-			html.classList.remove('dark')
-			localStorage.setItem('theme', 'light')
-			setIsDark(false)
-		} else {
-			html.classList.add('dark')
-			localStorage.setItem('theme', 'dark')
-			setIsDark(true)
-		}
+		const next = !isDark
+		localStorage.setItem('theme', next ? 'dark' : 'light')
+		setTheme(next)
 	}
 
 	return (

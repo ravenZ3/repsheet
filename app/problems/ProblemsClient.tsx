@@ -45,11 +45,13 @@ export default function ProblemsClient({
             .catch((err) => console.error("Failed to cache problems:", err))
     }, [])
 
-    useEffect(() => {
-        if (!isSearchActive) {
-            setDisplayProblems(initialPaginatedProblems)
-        }
-    }, [initialPaginatedProblems, isSearchActive])
+    // When the server sends a new page, show it unless a search is active.
+    // Adjusting state during render (not in an effect) avoids an extra render pass.
+    const [prevInitial, setPrevInitial] = useState(initialPaginatedProblems)
+    if (initialPaginatedProblems !== prevInitial) {
+        setPrevInitial(initialPaginatedProblems)
+        if (!isSearchActive) setDisplayProblems(initialPaginatedProblems)
+    }
 
     const handleSearchResults = useCallback(
         (filtered: Problem[], activeFilters: boolean) => {

@@ -7,6 +7,7 @@ import { scheduleReview, isValidRating, isReviewDue } from "@/lib/fsrs";
 import { normalizeDifficulty } from "@/lib/difficulty";
 import { getCatalog } from "@/lib/patterns";
 import { findPatternsForProblem } from "@/lib/patterns/match";
+import { errorResponse } from "@/lib/apiError";
 
 export async function OPTIONS(req: NextRequest) {
   return preflight(req);
@@ -133,8 +134,7 @@ export async function POST(req: NextRequest) {
 
     return corsJson(req, { success: true, ...result });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Capture failed";
-    console.error("Extension capture error:", error);
-    return corsJson(req, { success: false, message }, 500);
+    const { status, message } = errorResponse("extension/capture", error, "Capture failed");
+    return corsJson(req, { success: false, message }, status);
   }
 }

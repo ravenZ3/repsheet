@@ -39,6 +39,7 @@ import debounce from "lodash.debounce"
 import { useRouter } from "next/navigation"
 import { Difficulty, type Problem } from "@prisma/client"
 import CategoryAutocomplete from "@/components/CategoryAutocomplete"
+import { useNow } from "@/lib/useNow"
 
 // --- Constants for Configuration ---
 const DIFFICULTY_OPTIONS: Difficulty[] = [
@@ -74,6 +75,7 @@ interface SettingsForm {
  * Features include collapsible notes, a settings dialog, and debounced autosaving.
  */
 export default function ProblemRow({ problem, onUpdate }: ProblemRowProps) {
+	const now = useNow()
 	const router = useRouter()
 	const [open, setOpen] = useState(false)
 	const [settingsOpen, setSettingsOpen] = useState(false)
@@ -303,13 +305,13 @@ export default function ProblemRow({ problem, onUpdate }: ProblemRowProps) {
 			parts.push(`${problem.reviewCount} review${problem.reviewCount === 1 ? "" : "s"}`)
 		}
 		if (problem.nextReviewDate) {
-			const diffDays = Math.ceil((new Date(problem.nextReviewDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+			const diffDays = Math.ceil((new Date(problem.nextReviewDate).getTime() - now) / (1000 * 60 * 60 * 24))
 			if (diffDays < 0) parts.push("overdue")
 			else if (diffDays === 0) parts.push("due today")
 			else if (diffDays === 1) parts.push("due tomorrow")
 			else parts.push(`due in ${diffDays}d`)
 		} else if (problem.lastReview) {
-			const diffDays = Math.floor((Date.now() - new Date(problem.lastReview).getTime()) / (1000 * 60 * 60 * 24))
+			const diffDays = Math.floor((now - new Date(problem.lastReview).getTime()) / (1000 * 60 * 60 * 24))
 			if (diffDays === 0) parts.push("reviewed today")
 			else parts.push(`last reviewed ${diffDays}d ago`)
 		}
@@ -619,7 +621,7 @@ export default function ProblemRow({ problem, onUpdate }: ProblemRowProps) {
 									{problem.lastReview && (
 										<span>Last reviewed <span className="font-medium text-gray-700 dark:text-[#888]">
 											{(() => {
-												const d = Math.floor((Date.now() - new Date(problem.lastReview!).getTime()) / (1000 * 60 * 60 * 24))
+												const d = Math.floor((now - new Date(problem.lastReview!).getTime()) / (1000 * 60 * 60 * 24))
 												return d === 0 ? "today" : `${d}d ago`
 											})()}
 										</span></span>

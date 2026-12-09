@@ -2,6 +2,7 @@ import { NextResponse, NextRequest } from "next/server";
 // --- STEP 1: Import authentication tools ---
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/authOptions";
+import { errorResponse, PublicError } from "@/lib/apiError";
 
 // --- The rest of your code is excellent. We just need to wrap it in the security check. ---
 
@@ -94,7 +95,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (!response.ok) {
-      throw new Error(`LeetCode API responded with status ${response.status}`);
+      throw new PublicError(`LeetCode API responded with status ${response.status}`, 502);
     }
 
     const result = await response.json();
@@ -104,8 +105,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, data: result.data.question });
   } catch (error) {
-    console.error("API Error fetching LeetCode data:", error);
-    const errorMessage = error instanceof Error ? error.message : "An unknown error occurred";
-    return NextResponse.json({ success: false, error: errorMessage }, { status: 500 });
+    const { status, message } = errorResponse("leetcode", error, "Failed to fetch LeetCode data");
+    return NextResponse.json({ success: false, error: message }, { status });
   }
 }

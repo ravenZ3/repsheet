@@ -34,6 +34,7 @@ import debounce from "lodash.debounce"
 import { useRouter } from "next/navigation"
 import { Difficulty, type Problem } from "@prisma/client"
 import CategoryAutocomplete from "@/components/CategoryAutocomplete"
+import { useNow } from "@/lib/useNow"
 
 const DIFFICULTY_OPTIONS: Difficulty[] = [Difficulty.Easy, Difficulty.Medium, Difficulty.Hard]
 const MAX_INPUT_LENGTH = 2000
@@ -124,6 +125,7 @@ interface ProblemDetailProps {
 }
 
 export default function ProblemDetail({ problem, onUpdate, onClose }: ProblemDetailProps) {
+    const now = useNow()
     const router = useRouter()
     const [settingsOpen, setSettingsOpen] = useState(false)
     const [notesMode, setNotesMode] = useState<"view" | "edit">("view")
@@ -180,8 +182,12 @@ export default function ProblemDetail({ problem, onUpdate, onClose }: ProblemDet
     const [settingsSaving, setSettingsSaving] = useState(false)
     const [deleting, setDeleting] = useState(false)
 
-    // Reset form when selected problem changes
-    useEffect(() => {
+    // Reset the forms when a different problem is selected. Done during
+    // render (keyed on the id) instead of in an effect, so the panel never
+    // paints one frame with the previous problem's values.
+    const [formProblemId, setFormProblemId] = useState(problem.id)
+    if (problem.id !== formProblemId) {
+        setFormProblemId(problem.id)
         setEditableForm({
             notes: problem.notes || "",
             mistakesMade: problem.mistakesMade || "",
@@ -197,7 +203,7 @@ export default function ProblemDetail({ problem, onUpdate, onClose }: ProblemDet
         setLastSaved(null)
         setError(null)
         setNotesMode("view")
-    }, [problem.id])
+    }
 
     const saveChanges = useMemo(
         () =>
@@ -309,11 +315,11 @@ export default function ProblemDetail({ problem, onUpdate, onClose }: ProblemDet
             items.push({ label: "Reviews", value: `${problem.reviewCount}` })
         }
         if (problem.lastReview) {
-            const d = Math.floor((Date.now() - new Date(problem.lastReview).getTime()) / (1000 * 60 * 60 * 24))
+            const d = Math.floor((now - new Date(problem.lastReview).getTime()) / (1000 * 60 * 60 * 24))
             items.push({ label: "Last reviewed", value: d === 0 ? "Today" : `${d}d ago` })
         }
         if (problem.nextReviewDate) {
-            const diffDays = Math.ceil((new Date(problem.nextReviewDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+            const diffDays = Math.ceil((new Date(problem.nextReviewDate).getTime() - now) / (1000 * 60 * 60 * 24))
             const val = diffDays < 0 ? "Overdue" : diffDays === 0 ? "Today" : diffDays === 1 ? "Tomorrow" :
                 new Date(problem.nextReviewDate).toLocaleDateString("en-US", { month: "short", day: "numeric" })
             items.push({ label: "Next review", value: val })

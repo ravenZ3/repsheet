@@ -23,14 +23,16 @@ HIGH IMPACT
     desyncing the extension; two open tabs fight; blocks render with a write.
     Fix: client component POSTs the focus change to /api/settings after mount.
 
-#3. Sync data-loss windows (both platforms)  [NOT FIXED — by choice]
-    - LeetCode sync: recentAcSubmissionList caps at 20 regardless of `limit`
-      (verified live), yet the cursor jumps past the whole batch. Solving 20+
-      problems between syncs permanently skips the older ones. Strict `>`
-      compare also drops a second AC in the same cursor second.
-    - Codeforces sync: same shape, 1000-item window (safer). Submissions
-      skipped for missing contestId/index still advance the cursor, never
-      retried.
+#3. Sync data-loss windows (both platforms)  [FIXED where the APIs allow]
+    - LeetCode sync: recentAcSubmissionList caps at 20 regardless of `limit`.
+      The boundary compare is inclusive, and the profile's total-solved delta
+      reports solves that scrolled out of the window as `missed` with a
+      warning. The public API cannot return them; the extension captures
+      solves live, which covers this in practice.
+    - Codeforces sync: pages back through user.status (lib/codeforcesSync.ts)
+      until it reaches the cursor, instead of one 1000-item window. Capped at
+      10,000 submissions per sync; past that the response warns. Submissions
+      without contestId/index have no problem URL, so skipping them is final.
 
 #4. Inconsistent dedupe keys across write paths  [FIXED]
     LeetCode sync deduped by NAME; Codeforces sync + extension capture dedupe

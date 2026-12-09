@@ -21,7 +21,13 @@ const pixelFont = Silkscreen({ weight: ["400", "700"], subsets: ["latin"], varia
 
 // Renders each difficulty bar as a stacked block column: a grass cap on top
 // with a dirt body underneath, like digging a tower in Minecraft terrain.
-function SandTowerBar({ x = 0, y = 0, width = 0, height = 0 }: { x?: number; y?: number; width?: number; height?: number }) {
+// Recharts hands custom shapes an untyped props object, so read the geometry
+// defensively: anything that is not a number falls back to 0.
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0)
+
+function SandTowerBar(props: unknown) {
+	const p = (typeof props === "object" && props !== null ? props : {}) as Record<string, unknown>
+	const x = num(p.x), y = num(p.y), width = num(p.width), height = num(p.height)
 	const capHeight = Math.min(8, height)
 	const bodyHeight = height - capHeight
 	return (
@@ -90,12 +96,16 @@ const CONTEST_PLATFORM_STYLES = {
 function UpcomingContests() {
     const [contests, setContests] = useState<Contest[]>([])
     const [loading, setLoading] = useState(true)
+    const [now, setNow] = useState(0)
 
     useEffect(() => {
         fetch("/api/contests")
             .then(res => res.json())
             .then(data => {
-                if(data.status === "OK") setContests(data.result)
+                if(data.status === "OK") {
+                    setContests(data.result)
+                    setNow(Date.now())
+                }
             })
             .catch(() => {})
             .finally(() => setLoading(false))
@@ -104,7 +114,7 @@ function UpcomingContests() {
     if (loading || contests.length === 0) return null;
 
     const getRelativeTime = (secondsInFuture: number) => {
-        const ms = secondsInFuture * 1000 - Date.now();
+        const ms = secondsInFuture * 1000 - now;
         const days = Math.floor(ms / (1000 * 60 * 60 * 24));
         if (days > 0) return `in ${days} day${days > 1 ? 's' : ''}`;
         const hours = Math.floor(ms / (1000 * 60 * 60));
@@ -208,6 +218,40 @@ function SkillsMastery({ skills }: { skills?: ChartData }) {
     )
 }
 
+function CustomTooltip({ active, payload, label }: TooltipProps) {
+	if (active && payload && payload.length) {
+		const tooltipData = payload[0].payload
+		if (tooltipData.solved !== undefined) {
+			return (
+				<div className="bg-white dark:bg-[#111] p-4 border border-gray-200 dark:border-white/[0.08] rounded-[10px] shadow-2xl backdrop-blur-3xl">
+					<p className="text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
+						{label}
+					</p>
+					<p className="text-sm" style={{ color: "#818cf8" }}>
+						Solved: <span className="font-bold">{tooltipData.solved}</span>
+					</p>
+					{tooltipData.reviewed !== undefined && (
+						<p className="text-sm" style={{ color: "#a855f7" }}>
+							Reviewed: <span className="font-bold">{tooltipData.reviewed}</span>
+						</p>
+					)}
+				</div>
+			)
+		}
+		return (
+			<div className="bg-white dark:bg-[#111] p-4 border border-gray-200 dark:border-white/[0.08] rounded-[10px] shadow-2xl backdrop-blur-3xl">
+				<p className="text-sm font-medium text-gray-900 dark:text-gray-100">
+					{label || payload[0].name}:{" "}
+					<span className="font-bold text-gray-900 dark:text-white">
+						{payload[0].value}
+					</span>
+				</p>
+			</div>
+		)
+	}
+	return null
+}
+
 export default function DashboardCharts({ data, progress }: { data: DashboardData; progress: ProgressData }) {
 	const ACTIVITY_ITEMS_PER_PAGE = 8
 	const [activityPage, setActivityPage] = useState(1)
@@ -246,40 +290,6 @@ export default function DashboardCharts({ data, progress }: { data: DashboardDat
 			if (platforms.has('codeforces')) return "bg-[#1F8ACB] shadow-[0_0_8px_rgba(31,138,203,0.4)] group-hover:shadow-[0_0_12px_rgba(31,138,203,0.7)]"
 		}
 		return "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.3)] group-hover:shadow-[0_0_12px_rgba(16,185,129,0.7)]"
-	}
-
-	const CustomTooltip = ({ active, payload, label }: TooltipProps) => {
-		if (active && payload && payload.length) {
-			const tooltipData = payload[0].payload
-			if (tooltipData.solved !== undefined) {
-				return (
-					<div className="bg-white dark:bg-[#111] p-4 border border-gray-200 dark:border-white/[0.08] rounded-[10px] shadow-2xl backdrop-blur-3xl">
-						<p className="text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
-							{label}
-						</p>
-						<p className="text-sm" style={{ color: "#818cf8" }}>
-							Solved: <span className="font-bold">{tooltipData.solved}</span>
-						</p>
-						{tooltipData.reviewed !== undefined && (
-							<p className="text-sm" style={{ color: "#a855f7" }}>
-								Reviewed: <span className="font-bold">{tooltipData.reviewed}</span>
-							</p>
-						)}
-					</div>
-				)
-			}
-			return (
-				<div className="bg-white dark:bg-[#111] p-4 border border-gray-200 dark:border-white/[0.08] rounded-[10px] shadow-2xl backdrop-blur-3xl">
-					<p className="text-sm font-medium text-gray-900 dark:text-gray-100">
-						{label || payload[0].name}:{" "}
-						<span className="font-bold text-gray-900 dark:text-white">
-							{payload[0].value}
-						</span>
-					</p>
-				</div>
-			)
-		}
-		return null
 	}
 
 	const formatDate = (date: Date) => {

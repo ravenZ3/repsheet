@@ -7,6 +7,7 @@ import { getCatalog } from "@/lib/patterns";
 import { buildPatternView, splitPatternProblems, type MatchableProblem, type PatternProgressLike } from "@/lib/patterns/match";
 import { computeRecall } from "@/lib/fsrs";
 import { buildPatternFocusLists, byRecallAsc, type ProblemRow, type UnsolvedRow } from "@/lib/extensionFocus";
+import { errorResponse } from "@/lib/apiError";
 
 interface ActiveFocusSummary {
   kind: "pattern" | "skill";
@@ -142,8 +143,7 @@ export async function GET(req: NextRequest) {
       unsolved: activeFocus ? activeFocus.unsolved : [],
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Summary failed";
-    console.error("Extension summary error:", error);
-    return corsJson(req, { success: false, message }, 500);
+    const { status, message } = errorResponse("extension/summary", error, "Summary failed");
+    return corsJson(req, { success: false, message }, status);
   }
 }

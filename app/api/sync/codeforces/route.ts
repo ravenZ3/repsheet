@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/authOptions";
+import { errorResponse } from "@/lib/apiError";
+import { fetchSubmissionsSince } from "@/lib/codeforcesSync";
 
 export async function POST() {
   const session = await getServerSession(authOptions);
@@ -19,30 +21,22 @@ export async function POST() {
       return NextResponse.json({ error: "No Codeforces handle configured." }, { status: 400 });
     }
 
-    // Heavy pagination fetch grabbing up to last 1000 solves to cover substantial history dynamically
-    const cfReq = await fetch(`https://codeforces.com/api/user.status?handle=${user.codeforcesHandle}&from=1&count=1000`);
-    if (!cfReq.ok) throw new Error("Codeforces API rejected request");
-    
-    const cfData = await cfReq.json();
-    if (cfData.status !== "OK") throw new Error(cfData.comment || "Codeforces fetch failed");
-
-    const submissions = cfData.result;
+    const lastSyncCursor = user.codeforcesLastSyncId || 0;
+    const { submissions, complete } = await fetchSubmissionsSince(user.codeforcesHandle, lastSyncCursor);
     let synced = 0;
     let skipped = 0;
-    
-    const lastSyncCursor = user.codeforcesLastSyncId || 0;
-    let newHighestCursor = lastSyncCursor;
 
+    // Advance the cursor to the newest submission read. Every submission
+    // between it and the old cursor was read, unless paging hit MAX_PAGES
+    // (over 10,000 submissions since the last sync), which the response
+    // reports instead of hiding.
+    let newHighestCursor = lastSyncCursor;
     const acceptedSubmissions = [];
     for (const sub of submissions) {
-        if (sub.id > lastSyncCursor) {
-            newHighestCursor = Math.max(newHighestCursor, sub.id);
-            if (sub.verdict === "OK") {
-                acceptedSubmissions.push(sub);
-            }
-        }
+        newHighestCursor = Math.max(newHighestCursor, sub.id);
+        if (sub.verdict === "OK") acceptedSubmissions.push(sub);
     }
-    
+
     // De-duplicate array by problem name natively before hitting database excessively
     const uniqueProblems = new Map();
     for (const sub of acceptedSubmissions) {
@@ -139,10 +133,17 @@ export async function POST() {
       });
     }
 
-    return NextResponse.json({ success: true, synced, skipped }, { status: 200 });
+    return NextResponse.json({
+      success: true,
+      synced,
+      skipped,
+      ...(!complete && {
+        warning: "Imported your latest 10,000 Codeforces submissions. Older solves were not imported; add them manually if you want them reviewed.",
+      }),
+    }, { status: 200 });
 
   } catch (error: unknown) {
-    console.error("Codeforces Sync error:", error);
-    return NextResponse.json({ error: (error as Error).message || "Codeforces Sync pipeline failed" }, { status: 500 });
+    const { status, message } = errorResponse("sync/codeforces", error, "Codeforces sync failed");
+    return NextResponse.json({ error: message }, { status });
   }
 }

@@ -55,8 +55,10 @@ export default function SakuraPetals() {
 	useEffect(() => {
 		const canvas = canvasRef.current
 		if (!canvas) return
-		const ctx = canvas.getContext("2d")
-		if (!ctx) return
+		const maybeCtx = canvas.getContext("2d")
+		if (!maybeCtx) return
+		// Typed as non-null so the hoisted draw helpers below keep the narrowing.
+		const ctx: CanvasRenderingContext2D = maybeCtx
 
 		const dpr = window.devicePixelRatio || 1
 		// Spans the full height of the positioned parent (the page's content
