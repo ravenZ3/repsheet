@@ -8,6 +8,7 @@ import { normalizeDifficulty } from "@/lib/difficulty";
 import { getCatalog } from "@/lib/patterns";
 import { findPatternsForProblem } from "@/lib/patterns/match";
 import { errorResponse } from "@/lib/apiError";
+import { topicTags } from "@/lib/tags";
 
 export async function OPTIONS(req: NextRequest) {
   return preflight(req);
@@ -81,7 +82,7 @@ export async function POST(req: NextRequest) {
             platform: data.platform,
             link: data.link,
             difficulty: normalizeDifficulty(data.difficulty),
-            category: data.tags,
+            category: topicTags(data.tags),
             platformRating: data.platformRating ?? null,
             dateSolved: now,
             nextReviewDate: now,

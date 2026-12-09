@@ -47,10 +47,22 @@ export default function ProblemsClient({
 
     // When the server sends a new page, show it unless a search is active.
     // Adjusting state during render (not in an effect) avoids an extra render pass.
+    // Edits made on this page (saved notes, stars, deletions), keyed by id.
+    // The server's page list does not know about them until the next
+    // navigation, so they are reapplied whenever the list is reset to it.
+    // Without this, clearing the search reset the open problem to its old
+    // notes, and the detail panel's autosave fired again every few seconds.
+    const [edits, setEdits] = useState<Record<string, Partial<Problem> | null>>({})
+    const withEdits = useCallback(
+        (list: Problem[]) =>
+            list.filter((p) => edits[p.id] !== null).map((p) => (edits[p.id] ? { ...p, ...edits[p.id] } : p)),
+        [edits]
+    )
+
     const [prevInitial, setPrevInitial] = useState(initialPaginatedProblems)
     if (initialPaginatedProblems !== prevInitial) {
         setPrevInitial(initialPaginatedProblems)
-        if (!isSearchActive) setDisplayProblems(initialPaginatedProblems)
+        if (!isSearchActive) setDisplayProblems(withEdits(initialPaginatedProblems))
     }
 
     const handleSearchResults = useCallback(
@@ -59,14 +71,15 @@ export default function ProblemsClient({
             if (activeFilters) {
                 setDisplayProblems(filtered)
             } else {
-                setDisplayProblems(initialPaginatedProblems)
+                setDisplayProblems(withEdits(initialPaginatedProblems))
             }
         },
-        [initialPaginatedProblems]
+        [initialPaginatedProblems, withEdits]
     )
 
     const handleProblemUpdate = useCallback(
         (id: string, updates: Partial<Problem> | null) => {
+            setEdits((prev) => ({ ...prev, [id]: updates === null ? null : { ...(prev[id] ?? {}), ...updates } }))
             const updateFn = (prev: Problem[]) => {
                 if (updates === null) return prev.filter((p) => p.id !== id)
                 return prev.map((p) => (p.id === id ? { ...p, ...updates } : p))

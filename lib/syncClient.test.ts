@@ -25,8 +25,18 @@ describe("connectAndSync", () => {
       "/api/sync/leetcode": res(true, { success: true, synced: 3, skipped: 1 }),
       "/api/sync/codeforces": res(true, { success: true, synced: 2, skipped: 0 }),
     })
-    const out = await connectAndSync({ leetcodeUsername: "ravenZ3", codeforcesHandle: "ravenZ3" })
-    expect(out).toEqual({ synced: 5, skipped: 1, warnings: [] })
+    const steps: string[] = []
+    const out = await connectAndSync({ leetcodeUsername: "ravenZ3", codeforcesHandle: "ravenZ3" }, (s) => steps.push(s))
+    expect(out).toEqual({
+      synced: 5,
+      skipped: 1,
+      warnings: [],
+      platforms: [
+        { platform: "LeetCode", synced: 3, skipped: 1 },
+        { platform: "Codeforces", synced: 2, skipped: 0 },
+      ],
+    })
+    expect(steps).toEqual(["Saving your handles", "Importing from LeetCode", "Importing from Codeforces"])
   })
 
   it("collects per-platform warnings (missed solves past the 20-item window)", async () => {
@@ -60,5 +70,16 @@ describe("connectAndSync", () => {
       "/api/sync/leetcode": res(true, { error: "Sync pipeline failed" }),
     })
     await expect(connectAndSync({ leetcodeUsername: "ravenZ3" })).rejects.toThrow("Sync pipeline failed")
+  })
+
+  it("keeps one platform's result when the other fails", async () => {
+    mock({
+      "/api/settings": res(true, {}),
+      "/api/sync/leetcode": res(false, { error: "LeetCode is down" }),
+      "/api/sync/codeforces": res(true, { success: true, synced: 4, skipped: 0 }),
+    })
+    const out = await connectAndSync({ leetcodeUsername: "a", codeforcesHandle: "b" })
+    expect(out.synced).toBe(4)
+    expect(out.platforms[0]).toEqual({ platform: "LeetCode", synced: 0, skipped: 0, error: "LeetCode is down" })
   })
 })

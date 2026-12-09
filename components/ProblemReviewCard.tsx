@@ -6,18 +6,11 @@ import { Silkscreen } from "next/font/google"
 import { toast } from "sonner"
 import type { Problem } from "@prisma/client"
 import { Difficulty } from "@prisma/client"
+import { describeNextReview } from "@/lib/nextReview"
+import RatingCircles from "@/components/RatingCircles"
 
 const pixelFont = Silkscreen({ weight: ["400", "700"], subsets: ["latin"] })
 
-// White-to-dark gradient, one circle per FSRS rating — darker reads as
-// "you struggled more," matching Again (1) being the worst outcome and
-// Easy (4) the best, so the gradient direction tracks felt difficulty.
-const RATING_OPTIONS = [
-	{ value: 1, label: "Again (Forgot)", bg: "#262626", text: "#ffffff" },
-	{ value: 2, label: "Hard", bg: "#737373", text: "#ffffff" },
-	{ value: 3, label: "Good", bg: "#d4d4d4", text: "#1a1a1a" },
-	{ value: 4, label: "Easy", bg: "#ffffff", text: "#1a1a1a" },
-] as const
 
 interface ProblemReviewCardProps {
 	problem: Problem
@@ -55,7 +48,9 @@ export default React.memo(function ProblemReviewCard({ problem, onUpdate, isSele
 			})
 			if (!response.ok) throw new Error("Failed to mark review.")
 			const updatedProblem = await response.json()
-			toast.success(`"${problem.name}" reviewed!`)
+			toast.success(`"${problem.name}" reviewed`, {
+				description: describeNextReview(updatedProblem?.nextReviewDate) ?? undefined,
+			})
 			setIsVisible(false)
 			onUpdate?.(problem.id, updatedProblem, true)
 		} catch (err) {
@@ -214,12 +209,6 @@ export default React.memo(function ProblemReviewCard({ problem, onUpdate, isSele
 									<Star className={`w-4 h-4 transition-colors ${isStarred ? "fill-yellow-400 text-yellow-400" : "text-gray-400 dark:text-[#555]"}`} />
 								</button>
 
-								{showOptions && selectedRating && (
-									<span className={`${pixelFont.className} flex-1 min-w-0 truncate text-[10px] tracking-wide text-gray-500 dark:text-[#aaa]`}>
-										{RATING_OPTIONS.find((o) => o.value === selectedRating)?.label}
-									</span>
-								)}
-
 								{!showOptions ? (
 									<button
 										type="button"
@@ -229,26 +218,14 @@ export default React.memo(function ProblemReviewCard({ problem, onUpdate, isSele
 										HOW HARD?
 									</button>
 								) : (
-									<div className={`flex items-center gap-1.5 sm:gap-2 shrink-0 ${!selectedRating ? 'flex-1 justify-end' : ''}`}>
-										{RATING_OPTIONS.map((opt) => (
-											<button
-												key={opt.value}
-												type="button"
-												disabled={submitting}
-												onClick={(e) => { e.stopPropagation(); setSelectedRating(opt.value) }}
-												title={opt.label}
-												style={{ backgroundColor: opt.bg, color: opt.text }}
-												className={`${pixelFont.className} w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-[13px] shrink-0 border transition-transform active:scale-90 disabled:opacity-50 disabled:cursor-not-allowed ${selectedRating === opt.value ? 'border-blue-500 ring-2 ring-blue-500/50 scale-110' : 'border-black/10'}`}
-											>
-												{opt.value}
-											</button>
-										))}
-									</div>
+									<RatingCircles value={selectedRating} onChange={setSelectedRating} disabled={submitting} className="flex-1 justify-end" />
 								)}
 
 								<button
 									onClick={handleReview}
 									disabled={submitting || !selectedRating}
+									aria-label="Submit rating"
+									title={selectedRating ? "Submit rating" : "Pick how hard it was first"}
 									className={`p-0 flex items-center justify-center bg-gray-900 text-white hover:bg-black dark:bg-white dark:text-black dark:hover:bg-white/90 shadow-sm transition-all active:scale-95 shrink-0 hover:shadow-md rounded-md h-8 w-8 disabled:opacity-40 disabled:pointer-events-none ${isCompressed ? '' : 'md:h-9 md:w-9'}`}
 								>
 									{submitting ? <Loader className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-4 h-4" />}

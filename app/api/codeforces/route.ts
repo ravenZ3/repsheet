@@ -3,6 +3,39 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/authOptions";
 import { errorResponse, PublicError } from "@/lib/apiError";
 
+interface CfProblem { contestId?: number; index: string; name: string; rating?: number; tags?: string[] }
+
+const GYM_MIN_ID = 100000;
+const PROBLEMSET_TTL = 1000 * 60 * 60 * 6;
+let problemset: { at: number; byKey: Map<string, CfProblem> } | null = null;
+
+async function cfGet(url: string) {
+    const res = await fetch(url, { cache: "no-store" });
+    const data = await res.json().catch(() => null);
+    if (!data || data.status !== "OK") {
+        throw new PublicError(data?.comment || "Codeforces API rejected request. Contest might not exist or isn't public.", 502);
+    }
+    return data.result;
+}
+
+// Regular contests: the whole problem set (~2 MB) is cached per instance.
+// Codeforces now refuses contest.standings with from/count for non-gym
+// contests, and the full standings are 10+ MB. Gyms are not in the problem
+// set but still accept the small standings request.
+async function findProblem(contestId: string, index: string): Promise<CfProblem | null> {
+    if (Number(contestId) >= GYM_MIN_ID) {
+        const result = await cfGet(`https://codeforces.com/api/contest.standings?contestId=${contestId}&from=1&count=1`);
+        return (result?.problems as CfProblem[] | undefined)?.find((p) => p.index.toUpperCase() === index) ?? null;
+    }
+    if (!problemset || Date.now() - problemset.at > PROBLEMSET_TTL) {
+        const result = await cfGet("https://codeforces.com/api/problemset.problems");
+        const byKey = new Map<string, CfProblem>();
+        for (const p of result.problems as CfProblem[]) byKey.set(`${p.contestId}${p.index.toUpperCase()}`, p);
+        problemset = { at: Date.now(), byKey };
+    }
+    return problemset.byKey.get(`${contestId}${index}`) ?? null;
+}
+
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session || !session.user?.id) {
@@ -39,20 +72,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ success: false, error: "Could not parse Codeforces contest ID and problem index from URL" }, { status: 400 });
     }
     
-    // Hit the standings route which universally tracks all Gyms, Contests, and regular problem sets dynamically
-    const cfReq = await fetch(`https://codeforces.com/api/contest.standings?contestId=${contestId}&from=1&count=1`);
-    if (!cfReq.ok) {
-        throw new PublicError("Codeforces API rejected request. Contest might not exist or isn't public.", 502);
-    }
-
-    const cfData = await cfReq.json();
-    if (cfData.status !== "OK") {
-        throw new PublicError(cfData.comment || "Could not retrieve contest data", 502);
-    }
-
-    const problems = cfData.result?.problems || [];
-    const problem = problems.find((p: { index: string, name: string, rating: number, tags: string[] }) => p.index === index || p.index.toUpperCase() === index);
-
+    const problem = await findProblem(contestId, index);
     if (!problem) {
         return NextResponse.json({ success: false, error: `Problem ${index} not found in Contest ${contestId}` }, { status: 404 });
     }

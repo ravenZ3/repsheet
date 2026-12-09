@@ -4,6 +4,7 @@ import React, { useState, FormEvent } from 'react'
 import { Eye, EyeOff, Github, Chrome, Mail, Lock, User, ArrowRight, Loader2 } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { signIn } from 'next-auth/react'
+import { useRouter } from 'next/navigation'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
@@ -40,7 +41,24 @@ const FormInput = ({
   </div>
 )
 
+// Where to go after signing in: the callbackUrl NextAuth put in the query
+// string, but only if it points back at this site, so a crafted link cannot
+// bounce users to another domain.
+function postLoginPath(): string {
+  const raw = new URLSearchParams(window.location.search).get('callbackUrl')
+  if (!raw) return '/dashboard'
+  try {
+    const url = new URL(raw, window.location.origin)
+    if (url.origin !== window.location.origin) return '/dashboard'
+    const path = url.pathname + url.search + url.hash
+    return path === '/' || path.startsWith('/login') ? '/dashboard' : path
+  } catch {
+    return '/dashboard'
+  }
+}
+
 export default function LoginPage() {
+  const router = useRouter()
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [isSocialLoading, setIsSocialLoading] = useState<'github' | 'google' | null>(null)
@@ -81,22 +99,27 @@ export default function LoginPage() {
           body: JSON.stringify(formData),
         })
         if (!response.ok) {
-          throw new Error('Signup failed')
+          // Show the server's reason ("Password must be at least 8
+          // characters", "Email already in use") instead of a generic message.
+          const body = await response.json().catch(() => null)
+          throw new Error(body?.error || 'Signup failed')
         }
-        toast.success('Account created successfully! Please log in.')
-        setActiveTab('login')
-      } else {
-        const result = await signIn('credentials', {
-          redirect: false,
-          email: formData.email,
-          password: formData.password,
-          callbackUrl: '/dashboard',
-        })
-        if (result?.error) {
-          throw new Error(result.error)
-        }
-        toast.success('Logged in successfully!')
       }
+
+      // Sign in right away after signup too, instead of asking for the
+      // password a second time.
+      const result = await signIn('credentials', {
+        redirect: false,
+        email: formData.email,
+        password: formData.password,
+      })
+      if (result?.error) {
+        throw new Error(result.error)
+      }
+      toast.success(activeTab === 'signup' ? 'Account created. Welcome!' : 'Logged in')
+      router.replace(postLoginPath())
+      router.refresh()
+      return
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : `Failed to ${activeTab}`
       toast.error(errorMessage)
@@ -106,7 +129,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
+    <div className="flex justify-center px-4 py-4 sm:py-10">
       <motion.div
         initial={{ opacity: 0, y: -16 }}
         animate={{ opacity: 1, y: 0 }}
@@ -114,8 +137,9 @@ export default function LoginPage() {
         className="w-full max-w-md"
       >
         <div
-          className="h-28 w-full border-4 border-b-0 border-black bg-cover bg-center"
-          style={{ backgroundImage: "url(/textures/sunset-bg.gif)", imageRendering: "pixelated" }}
+          className="h-32 w-full border-4 border-b-0 border-black bg-cover"
+          // The figure sits low in the scene, so crop toward it rather than the sky.
+          style={{ backgroundImage: "url(/textures/sunset-bg.gif)", backgroundPosition: "45% 82%", imageRendering: "pixelated" }}
           aria-hidden="true"
         />
         <Card className="shadow-lg rounded-none border-4 border-black">

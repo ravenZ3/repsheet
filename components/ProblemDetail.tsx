@@ -10,7 +10,7 @@ import cpp from "react-syntax-highlighter/dist/esm/languages/hljs/cpp"
 import python from "react-syntax-highlighter/dist/esm/languages/hljs/python"
 import java from "react-syntax-highlighter/dist/esm/languages/hljs/java"
 import javascript from "react-syntax-highlighter/dist/esm/languages/hljs/javascript"
-import { githubGist, stackoverflowDark } from "react-syntax-highlighter/dist/esm/styles/hljs"
+import { stackoverflowDark } from "react-syntax-highlighter/dist/esm/styles/hljs"
 SyntaxHighlighter.registerLanguage("cpp", cpp)
 SyntaxHighlighter.registerLanguage("c++", cpp)
 SyntaxHighlighter.registerLanguage("python", python)
@@ -35,6 +35,8 @@ import { useRouter } from "next/navigation"
 import { Difficulty, type Problem } from "@prisma/client"
 import CategoryAutocomplete from "@/components/CategoryAutocomplete"
 import { useNow } from "@/lib/useNow"
+import RatingCircles from "@/components/RatingCircles"
+import { calendarDaysFrom, daysSince, describeNextReview } from "@/lib/nextReview"
 
 const DIFFICULTY_OPTIONS: Difficulty[] = [Difficulty.Easy, Difficulty.Medium, Difficulty.Hard]
 const MAX_INPUT_LENGTH = 2000
@@ -54,15 +56,6 @@ const MD_CLASSES = {
 }
 
 function MarkdownContent({ content }: { content: string }) {
-    const [isDark, setIsDark] = useState(false)
-    useEffect(() => {
-        const check = () => setIsDark(document.documentElement.classList.contains("dark"))
-        check()
-        const observer = new MutationObserver(check)
-        observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] })
-        return () => observer.disconnect()
-    }, [])
-
     return (
         <div style={{ fontFeatureSettings: '"liga" 1, "kern" 1, "calt" 0', overflowWrap: "anywhere", wordBreak: "break-word", minWidth: 0 }}>
             <ReactMarkdown
@@ -83,14 +76,14 @@ function MarkdownContent({ content }: { content: string }) {
                         return (
                             <SyntaxHighlighter
                                 language={match?.[1] || "cpp"}
-                                style={isDark ? stackoverflowDark : githubGist}
+                                style={stackoverflowDark}
                                 customStyle={{
                                     margin: "0 0 12px 0",
                                     borderRadius: "8px",
                                     fontSize: "12px",
                                     fontFamily: "var(--font-fira-code)",
                                     fontVariantLigatures: "none",
-                                    border: isDark ? "1px solid rgba(255,255,255,0.05)" : "1px solid #e5e7eb",
+                                    border: "1px solid rgba(255,255,255,0.05)",
                                 }}
                             >
                                 {code}
@@ -181,6 +174,8 @@ export default function ProblemDetail({ problem, onUpdate, onClose }: ProblemDet
     const [lastSaved, setLastSaved] = useState<Date | null>(null)
     const [settingsSaving, setSettingsSaving] = useState(false)
     const [deleting, setDeleting] = useState(false)
+    const [rating, setRating] = useState<number | null>(null)
+    const [reviewing, setReviewing] = useState(false)
 
     // Reset the forms when a different problem is selected. Done during
     // render (keyed on the id) instead of in an effect, so the panel never
@@ -188,6 +183,7 @@ export default function ProblemDetail({ problem, onUpdate, onClose }: ProblemDet
     const [formProblemId, setFormProblemId] = useState(problem.id)
     if (problem.id !== formProblemId) {
         setFormProblemId(problem.id)
+        setRating(null)
         setEditableForm({
             notes: problem.notes || "",
             mistakesMade: problem.mistakesMade || "",
@@ -299,14 +295,13 @@ export default function ProblemDetail({ problem, onUpdate, onClose }: ProblemDet
         setError(null)
     }, [problem])
 
+    // saveChanges is itself debounced, so this saves 2 s after the last keystroke.
     useEffect(() => {
-        const debouncedSave = debounce(() => {
-            if (problem.notes !== editableForm.notes || problem.mistakesMade !== editableForm.mistakesMade) {
-                saveChanges(editableForm)
-            }
-        }, DEBOUNCE_DELAY)
-        debouncedSave()
-        return () => debouncedSave.cancel()
+        // Null and "" are the same empty note; without this, opening a
+        // problem with no notes fired a save and showed "Saved".
+        if ((problem.notes ?? "") !== editableForm.notes || (problem.mistakesMade ?? "") !== editableForm.mistakesMade) {
+            saveChanges(editableForm)
+        }
     }, [editableForm, problem, saveChanges])
 
     const getFsrsContext = () => {
@@ -315,11 +310,11 @@ export default function ProblemDetail({ problem, onUpdate, onClose }: ProblemDet
             items.push({ label: "Reviews", value: `${problem.reviewCount}` })
         }
         if (problem.lastReview) {
-            const d = Math.floor((now - new Date(problem.lastReview).getTime()) / (1000 * 60 * 60 * 24))
+            const d = daysSince(problem.lastReview, now)
             items.push({ label: "Last reviewed", value: d === 0 ? "Today" : `${d}d ago` })
         }
         if (problem.nextReviewDate) {
-            const diffDays = Math.ceil((new Date(problem.nextReviewDate).getTime() - now) / (1000 * 60 * 60 * 24))
+            const diffDays = calendarDaysFrom(problem.nextReviewDate, now)
             const val = diffDays < 0 ? "Overdue" : diffDays === 0 ? "Today" : diffDays === 1 ? "Tomorrow" :
                 new Date(problem.nextReviewDate).toLocaleDateString("en-US", { month: "short", day: "numeric" })
             items.push({ label: "Next review", value: val })
@@ -328,6 +323,37 @@ export default function ProblemDetail({ problem, onUpdate, onClose }: ProblemDet
     }
 
     const fsrsItems = getFsrsContext()
+    const isDue = !problem.nextReviewDate || new Date(problem.nextReviewDate).getTime() <= now
+
+    const submitReview = async () => {
+        if (!rating) return
+        setReviewing(true)
+        try {
+            const response = await fetch("/review/mark", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id: problem.id, rating }),
+            })
+            const result = await response.json().catch(() => null)
+            if (!response.ok || !result?.success) throw new Error(result?.error || "Couldn't save the review")
+            const next = result.nextReviewDate ? new Date(result.nextReviewDate) : null
+            if (result.deduped) {
+                toast.info("Already reviewed", { description: describeNextReview(next ?? problem.nextReviewDate) ?? undefined })
+            } else {
+                toast.success(`"${problem.name}" reviewed`, { description: describeNextReview(next) ?? undefined })
+            }
+            onUpdate(problem.id, {
+                ...(next && { nextReviewDate: next }),
+                lastReview: new Date(),
+                ...(result.target === "problem" && !result.deduped && { reviewCount: (problem.reviewCount ?? 0) + 1 }),
+            })
+            setRating(null)
+        } catch (err) {
+            toast.error(err instanceof Error ? err.message : "Couldn't save the review")
+        } finally {
+            setReviewing(false)
+        }
+    }
 
     return (
         <div className="flex flex-col lg:h-full bg-white dark:bg-[#111] border border-gray-200 dark:border-white/[0.08] rounded-[16px] shadow-xl overflow-hidden">
@@ -368,9 +394,9 @@ export default function ProblemDetail({ problem, onUpdate, onClose }: ProblemDet
                         </button>
                     </div>
                     <AnimatePresence mode="wait">
-                        {saving && <motion.div key="saving" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><Loader2 className="w-3.5 h-3.5 animate-spin text-blue-500" /></motion.div>}
-                        {error && <motion.div key="error" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><AlertCircle className="w-3.5 h-3.5 text-red-500" /></motion.div>}
-                        {lastSaved && !saving && !error && <motion.div key="saved" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><Check className="w-3.5 h-3.5 text-green-500" /></motion.div>}
+                        {saving && <motion.div key="saving" role="status" className="flex items-center gap-1 text-[11px] text-blue-400" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><Loader2 className="w-3.5 h-3.5 animate-spin" />Saving</motion.div>}
+                        {error && <motion.div key="error" role="status" title={error} className="flex items-center gap-1 text-[11px] text-red-400" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><AlertCircle className="w-3.5 h-3.5" />Not saved</motion.div>}
+                        {lastSaved && !saving && !error && <motion.div key="saved" role="status" className="flex items-center gap-1 text-[11px] text-green-500" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><Check className="w-3.5 h-3.5" />Saved</motion.div>}
                     </AnimatePresence>
                     {problem.link && (
                         <a href={problem.link} target="_blank" rel="noopener noreferrer"
@@ -452,6 +478,27 @@ export default function ProblemDetail({ problem, onUpdate, onClose }: ProblemDet
                             {item.label}: <span className="font-medium text-gray-600 dark:text-[#999]">{item.value}</span>
                         </span>
                     ))}
+                </div>
+            )}
+
+            {isDue && (
+                <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b border-white/[0.04]">
+                    <p className="text-[13px] text-gray-300 [font-family:var(--font-merriweather)]">
+                        Due for review. Solve it again, then rate how it went.
+                    </p>
+                    <div className="flex items-center gap-2">
+                        <RatingCircles value={rating} onChange={setRating} disabled={reviewing} />
+                        <button
+                            type="button"
+                            onClick={submitReview}
+                            disabled={reviewing || !rating}
+                            aria-label="Submit rating"
+                            title={rating ? "Submit rating" : "Pick how hard it was first"}
+                            className="flex h-9 w-9 items-center justify-center rounded-md bg-white text-black shadow-sm transition-all hover:bg-white/90 active:scale-95 disabled:pointer-events-none disabled:opacity-40"
+                        >
+                            {reviewing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-4 w-4" />}
+                        </button>
+                    </div>
                 </div>
             )}
 

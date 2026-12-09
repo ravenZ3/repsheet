@@ -5,6 +5,7 @@ import { Star, FileText, AlertTriangle } from "lucide-react"
 import { toast } from "sonner"
 import { type Problem } from "@prisma/client"
 import { useNow } from "@/lib/useNow"
+import { daysSince, dueLabel } from "@/lib/nextReview"
 
 interface ProblemCardProps {
     problem: Problem
@@ -29,13 +30,9 @@ export default function ProblemCard({ problem, isSelected, onSelect, onUpdate }:
             parts.push(`${problem.reviewCount} review${problem.reviewCount === 1 ? "" : "s"}`)
         }
         if (problem.nextReviewDate) {
-            const diffDays = Math.ceil((new Date(problem.nextReviewDate).getTime() - now) / (1000 * 60 * 60 * 24))
-            if (diffDays < 0) parts.push("overdue")
-            else if (diffDays === 0) parts.push("due today")
-            else if (diffDays === 1) parts.push("due tomorrow")
-            else parts.push(`due in ${diffDays}d`)
+            parts.push(dueLabel(problem.nextReviewDate, now))
         } else if (problem.lastReview) {
-            const diffDays = Math.floor((now - new Date(problem.lastReview).getTime()) / (1000 * 60 * 60 * 24))
+            const diffDays = daysSince(problem.lastReview, now)
             if (diffDays === 0) parts.push("reviewed today")
             else parts.push(`last reviewed ${diffDays}d ago`)
         }

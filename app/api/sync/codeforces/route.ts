@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/authOptions";
 import { errorResponse } from "@/lib/apiError";
 import { fetchSubmissionsSince } from "@/lib/codeforcesSync";
+import { topicTags } from "@/lib/tags";
 
 export async function POST() {
   const session = await getServerSession(authOptions);
@@ -76,7 +77,7 @@ export async function POST() {
         name,
         link: computedLink,
         rating: p.rating || null,
-        tags: p.tags || [],
+        tags: topicTags(p.tags),
         solvedAt: new Date(Number(sub.creationTimeSeconds) * 1000),
       });
     }
@@ -125,6 +126,17 @@ export async function POST() {
       });
     }
     synced = toCreate.length;
+
+    // Earlier imports stored Codeforces' internal tags ("*special", "*broken")
+    // as topics.
+    // Clean any such rows for this user; after the first run this finds none.
+    const tagged = await prisma.problem.findMany({
+      where: { userId: session.user.id, category: { hasSome: ["*special", "*broken"] } },
+      select: { id: true, category: true },
+    });
+    for (const p of tagged) {
+      await prisma.problem.update({ where: { id: p.id }, data: { category: topicTags(p.category) } });
+    }
 
     if (newHighestCursor > lastSyncCursor) {
       await prisma.user.update({

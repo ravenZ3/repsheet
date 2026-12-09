@@ -176,7 +176,7 @@ function renderFocusOptions(data) {
   if (!data.options || data.options.length === 0) {
     const hint = document.createElement("p");
     hint.className = "muted list-empty";
-    hint.textContent = "Pin patterns in RepSheet settings to focus on them here.";
+    hint.textContent = "Pin patterns in Repsheet settings to focus on them here.";
     wrap.appendChild(hint);
   }
 }
