@@ -121,7 +121,7 @@ export default function ReviewPageContent({
 				].map(({ value, label, color }) => (
 					<div key={label} className={`${MC_PANEL_RECESSED} flex flex-col items-center justify-center min-h-[48px] sm:min-h-[54px] gap-0.5 px-2 py-1.5`}>
 						<p className={`text-[18px] sm:text-[22px] leading-none ${color}`}>{value}</p>
-						<p className="text-[8px] sm:text-[9px] text-[#aaa] uppercase tracking-wide">{label}</p>
+						<p className="font-sans text-[11px] sm:text-[12px] font-medium text-[#bbb]">{label}</p>
 					</div>
 				))}
 			</div>
@@ -162,7 +162,7 @@ export default function ReviewPageContent({
 									className="mx-auto mb-4"
 									aria-hidden="true"
 								/>
-								<h2 className={`${pixelFont.className} text-lg text-gray-800 dark:text-gray-100`}>
+								<h2 className="text-xl font-bold text-gray-800 dark:text-gray-100 [font-family:var(--font-merriweather)]">
 									All Done for Today!
 								</h2>
 								<p className="text-gray-600 dark:text-gray-400 mt-2">

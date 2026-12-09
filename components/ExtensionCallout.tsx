@@ -1,6 +1,6 @@
 import { EXTENSION_LINKS } from "@/lib/links"
 import { cn } from "@/lib/utils"
-import { MC_BTN, pixelFont } from "@/lib/ui"
+import { MC_BTN} from "@/lib/ui"
 
 const STORES = [
   { name: "Firefox", href: EXTENSION_LINKS.firefox },
@@ -24,7 +24,7 @@ export default function ExtensionCallout({ className }: { className?: string }) 
             href={s.href!}
             target="_blank"
             rel="noopener noreferrer"
-            className={cn(MC_BTN, pixelFont.className, "inline-flex h-8 items-center px-3 text-[10px] uppercase tracking-wide")}
+            className={cn(MC_BTN, "inline-flex h-8 items-center px-3 text-[13px] font-medium")}
           >
             Add to {s.name}
           </a>

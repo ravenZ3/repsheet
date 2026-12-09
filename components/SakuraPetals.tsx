@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react"
 
 // Physics-driven falling sakura petals: real gravity, a slowly shifting
 // ambient wind, and occasional random gusts — not a scripted CSS drift.
-// Same canvas + rAF technique as VineRope.
+// Drawn on a canvas, animated with requestAnimationFrame.
 
 const PETAL_COUNT = 22
 const GRAVITY = 0.014

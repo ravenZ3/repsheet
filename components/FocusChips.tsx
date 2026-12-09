@@ -78,7 +78,7 @@ export default function FocusChips({ chips }: { chips: FocusChip[] }) {
 
   return (
     <div className={`${pixelFont.variable} flex items-center gap-2 min-w-0`}>
-      <span className="inline-flex items-center gap-1.5 text-[10px] [font-family:var(--font-pixel)] uppercase tracking-wide text-gray-400 dark:text-[#888] flex-shrink-0">
+      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-[#888] flex-shrink-0">
         <span className="relative inline-flex items-center justify-center w-2.5 h-2.5 border-2 border-current flex-shrink-0">
           <span className="w-1 h-1 bg-current" />
         </span>
@@ -99,7 +99,7 @@ export default function FocusChips({ chips }: { chips: FocusChip[] }) {
             key={`${chip.kind}:${chip.label}`}
             href={chip.href}
             draggable={false}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] [font-family:var(--font-pixel)] tracking-wide text-white transition-colors whitespace-nowrap flex-shrink-0 select-none ${MC_PANEL} hover:bg-[#9d9d9d]`}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[12px] font-medium text-white transition-colors whitespace-nowrap flex-shrink-0 select-none ${MC_PANEL} hover:bg-[#9d9d9d]`}
           >
             <span
               className={`w-1.5 h-1.5 flex-shrink-0 ${chip.kind === 'pattern' ? 'bg-[#1F8ACB]' : 'bg-[#FFA116]'}`}

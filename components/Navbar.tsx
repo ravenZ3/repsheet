@@ -46,7 +46,7 @@ export default function Navbar() {
   };
 
   const mobileLinkClass = (path: string) =>
-    `${pixelFont.className} w-full text-left px-4 py-3 text-[11px] tracking-wide uppercase text-white transition-colors ${pathname === path ? MC_PANEL_RECESSED : `${MC_PANEL} hover:bg-[#9d9d9d]`
+    `w-full text-left px-4 py-3 text-[14px] font-medium text-white transition-colors ${pathname === path ? MC_PANEL_RECESSED : `${MC_PANEL} hover:bg-[#9d9d9d]`
     }`;
 
   return (
@@ -129,7 +129,7 @@ export default function Navbar() {
                 <Link
                   href="/review"
                   onClick={toggleMenu}
-                  className={`${pixelFont.className} w-full text-left px-4 py-3 text-[11px] tracking-wide uppercase text-black transition-all bg-[#ffd84d] shadow-[inset_2px_2px_0_0_#ffffffaa,inset_-2px_-2px_0_0_#00000066,2px_2px_0_0_#000] hover:bg-[#ffe27a]`}
+                  className={`w-full text-left px-4 py-3 text-[14px] font-medium text-black transition-all bg-[#ffd84d] shadow-[inset_2px_2px_0_0_#ffffffaa,inset_-2px_-2px_0_0_#00000066,2px_2px_0_0_#000] hover:bg-[#ffe27a]`}
                 >
                   ★ Review
                 </Link>
@@ -142,7 +142,7 @@ export default function Navbar() {
                     toggleMenu();
                     signOut({ callbackUrl: '/' });
                   }}
-                  className={`${pixelFont.className} w-full text-left px-4 py-3 text-[11px] tracking-wide uppercase text-white transition-colors bg-[#7a2b2b] shadow-[inset_2px_2px_0_0_#ffffff33,inset_-2px_-2px_0_0_#00000066,2px_2px_0_0_#000] hover:bg-[#8e3333]`}
+                  className={`w-full text-left px-4 py-3 text-[14px] font-medium text-white transition-colors bg-[#7a2b2b] shadow-[inset_2px_2px_0_0_#ffffff33,inset_-2px_-2px_0_0_#00000066,2px_2px_0_0_#000] hover:bg-[#8e3333]`}
                 >
                   Sign Out
                 </button>
@@ -155,7 +155,7 @@ export default function Navbar() {
                   toggleMenu();
                   signIn(undefined, { callbackUrl: pathname === "/" ? "/dashboard" : pathname });
                 }}
-                className={`${pixelFont.className} w-full text-left px-4 py-3 text-[11px] tracking-wide uppercase text-black bg-[#ffd84d] shadow-[inset_2px_2px_0_0_#ffffffaa,inset_-2px_-2px_0_0_#00000066,2px_2px_0_0_#000] hover:bg-[#ffe27a] transition-all`}
+                className={`w-full text-left px-4 py-3 text-[14px] font-medium text-black bg-[#ffd84d] shadow-[inset_2px_2px_0_0_#ffffffaa,inset_-2px_-2px_0_0_#00000066,2px_2px_0_0_#000] hover:bg-[#ffe27a] transition-all`}
               >
                 Sign In
               </button>
