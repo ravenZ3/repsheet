@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/authOptions";
 import { parseFocusTags, formatFocusTag, isValidFocusTag } from "@/lib/focusTags";
+import { reportError } from "@/lib/apiError";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -22,7 +23,7 @@ export async function GET() {
 
     return NextResponse.json(user, { status: 200 });
   } catch (error) {
-    console.error("GET Settings Error:", error);
+    reportError("settings/get", error);
     return NextResponse.json({ error: "Failed to fetch settings" }, { status: 500 });
   }
 }
@@ -86,7 +87,7 @@ export async function PATCH(request: NextRequest) {
 
     return NextResponse.json(updatedUser, { status: 200 });
   } catch (error) {
-    console.error("PATCH Settings Error:", error);
+    reportError("settings/patch", error);
     return NextResponse.json({ error: "Failed to update settings" }, { status: 500 });
   }
 }

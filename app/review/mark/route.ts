@@ -6,6 +6,7 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/authOptions';
 import { getCatalog } from '@/lib/patterns';
 import { findPatternsForProblem } from '@/lib/patterns/match';
+import { errorResponse } from "@/lib/apiError";
 
 const EMPTY_CARD: FsrsCardState = { stability: null, fsrsDifficulty: null, fsrsState: 0, nextReviewDate: null, lastReview: null };
 
@@ -170,8 +171,7 @@ export async function POST(req: NextRequest) {
       { status: 200 }
     );
   } catch (err) {
-    const errorMessage = err instanceof Error ? err.message : 'Failed to mark review';
-    console.error('❌ Server error:', err);
-    return NextResponse.json({ error: errorMessage }, { status: 500 });
+    const { status, message } = errorResponse('review/mark', err, 'Failed to mark review');
+    return NextResponse.json({ error: message }, { status });
   }
 }

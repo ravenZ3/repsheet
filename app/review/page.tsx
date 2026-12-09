@@ -11,6 +11,7 @@ import { redirect } from 'next/navigation';
 import { getCatalog } from '@/lib/patterns';
 import { buildPatternView, splitPatternProblems, type MatchableProblem } from '@/lib/patterns/match';
 import { resolveFocusChips, type FocusChip } from '@/lib/focusChips';
+import { reportError } from "@/lib/apiError";
 
 export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ topic?: string, state?: string, pattern?: string }> }) {
   const today = new Date();
@@ -183,8 +184,8 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
       problems = remainingQuota > 0 ? [...patternRepresentatives, ...dueStarredDeduped].slice(0, remainingQuota) : [];
     }
   } catch (err) {
-    console.error('[REVIEW_PAGE_ERROR]', err);
-    error = err instanceof Error ? err.message : 'Failed to fetch review data';
+    const { ref } = reportError('review/page', err);
+    error = `Failed to load your reviews (ref ${ref})`;
   }
 
   const cappedDue = Math.min(totalDue, limit > 0 ? limit : totalDue);
