@@ -127,8 +127,8 @@ export default function ProblemsClient({
                     <div className="flex flex-col bg-white dark:bg-white/[0.03] border border-gray-200 dark:border-white/[0.08] backdrop-blur-3xl rounded-[16px] shadow-2xl relative overflow-hidden lg:h-full lg:min-h-0">
                         <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-white/[0.12] to-transparent mix-blend-overlay pointer-events-none" />
                         <div className="shrink-0 px-6 pt-6">
-                            <h1 className="text-2xl italic mb-4 text-gray-900 dark:text-white [font-family:var(--font-playfair)]">
-                                Dictionary
+                            <h1 className="text-2xl italic mb-4 text-gray-900 dark:text-white [font-family:var(--font-merriweather)]">
+                                Problems
                             </h1>
                             <SearchBar
                                 problems={isCacheLoaded ? allProblemsCache : initialPaginatedProblems}

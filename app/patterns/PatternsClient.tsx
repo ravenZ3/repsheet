@@ -2,15 +2,12 @@
 
 import Link from "next/link"
 import { useRef, useState } from "react"
-import { Silkscreen } from "next/font/google"
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion"
 import { ExternalLink } from "lucide-react"
 import type { PatternView } from "@/lib/patterns/match"
 import { cn } from "@/lib/utils"
 import PatternsGraph from "@/components/PatternsGraph"
 import WanderingBee from "@/components/WanderingBee"
-
-const pixelFont = Silkscreen({ weight: ["400", "700"], subsets: ["latin"] })
 
 // Minecraft GUI stone-panel bevel — same treatment as the dashboard's
 // platform toggle: light inset highlight top/left, dark inset shadow
@@ -48,7 +45,7 @@ export default function PatternsClient({ patterns }: { patterns: PatternView[] }
     <div className="max-w-3xl mx-auto px-4 py-8">
       <div className="relative">
         <WanderingBee kind="butterfly" />
-        <h1 className={cn(pixelFont.className, "text-3xl sm:text-4xl md:text-6xl mb-2 text-gray-900 dark:text-white flex flex-wrap items-center gap-2 sm:gap-3 md:gap-4")}>
+        <h1 className="text-3xl sm:text-4xl md:text-5xl italic font-bold mb-2 text-gray-900 dark:text-white flex flex-wrap items-center gap-2 sm:gap-3 md:gap-4 [font-family:var(--font-merriweather)]">
           Patterns
           <img src="/textures/critters/deer.gif" alt="" width={64} height={64} className="w-24 h-24 sm:w-32 sm:h-32 md:w-44 md:h-44 object-contain shrink-0" aria-hidden="true" />
         </h1>
@@ -57,18 +54,18 @@ export default function PatternsClient({ patterns }: { patterns: PatternView[] }
         </p>
       </div>
 
-      <div className={cn(pixelFont.className, "mb-6 flex w-fit gap-1")}>
+      <div className="mb-6 flex w-fit gap-1">
         <button
           type="button"
           onClick={() => setView("list")}
-          className={cn("px-4 py-1.5 text-[11px] transition-colors", view === "list" ? MC_PANEL_RECESSED : MC_PANEL)}
+          className={cn("px-4 py-1.5 text-[13px] font-medium transition-colors", view === "list" ? MC_PANEL_RECESSED : MC_PANEL)}
         >
           List
         </button>
         <button
           type="button"
           onClick={() => setView("graph")}
-          className={cn("px-4 py-1.5 text-[11px] transition-colors", view === "graph" ? MC_PANEL_RECESSED : MC_PANEL)}
+          className={cn("px-4 py-1.5 text-[13px] font-medium transition-colors", view === "graph" ? MC_PANEL_RECESSED : MC_PANEL)}
         >
           Graph
         </button>

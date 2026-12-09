@@ -511,7 +511,7 @@ export default function ProblemDetail({ problem, onUpdate, onClose }: ProblemDet
                     style={isDesktop ? { width: `${splitPct}%`, maxWidth: `${splitPct}%`, flexShrink: 0, flexGrow: 0, overflow: "hidden" } : undefined}
                     className="flex flex-col p-5 overflow-y-auto w-full [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
                 >
-                    <label className="text-[14px] text-gray-200 dark:text-[#555] shrink-0 mb-3 [font-family:var(--font-slabo)]">Notes</label>
+                    <label className="text-[14px] text-gray-200 dark:text-[#555] shrink-0 mb-3 [font-family:var(--font-merriweather)]">Notes</label>
                     {notesMode === "view" ? (
                         <div className="pl-3 border-l border-gray-100 dark:border-white/[0.04] overflow-x-auto break-words">
                             <MarkdownContent content={editableForm.notes} />
@@ -540,7 +540,7 @@ export default function ProblemDetail({ problem, onUpdate, onClose }: ProblemDet
 
                 {/* Mistakes panel */}
                 <div className="flex flex-col p-5 flex-1 min-w-0 overflow-y-auto overflow-x-hidden [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-                    <label className="text-[14px] text-gray-200 dark:text-[#555] shrink-0 mb-3 [font-family:var(--font-slabo)]">Mistakes</label>
+                    <label className="text-[14px] text-gray-200 dark:text-[#555] shrink-0 mb-3 [font-family:var(--font-merriweather)]">Mistakes</label>
                     {notesMode === "view" ? (
                         <div className="pl-3 border-l border-gray-100 dark:border-white/[0.04] break-words min-w-0">
                             <MarkdownContent content={editableForm.mistakesMade} />

@@ -2,14 +2,12 @@
 import React, { useState, useCallback, useMemo } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { Check, Loader, Calendar, Repeat, Link as LinkIcon, Chart, Star } from "pixelarticons/react"
-import { Silkscreen } from "next/font/google"
 import { toast } from "sonner"
 import type { Problem } from "@prisma/client"
 import { Difficulty } from "@prisma/client"
 import { describeNextReview } from "@/lib/nextReview"
 import RatingCircles from "@/components/RatingCircles"
 
-const pixelFont = Silkscreen({ weight: ["400", "700"], subsets: ["latin"] })
 
 
 interface ProblemReviewCardProps {
@@ -109,7 +107,7 @@ export default React.memo(function ProblemReviewCard({ problem, onUpdate, isSele
 					className="list-none"
 				>
 					{queueLabel && (
-						<p className={`${pixelFont.className} text-[10px] tracking-wide uppercase text-gray-400 dark:text-[#777] mb-1.5 px-1`}>{queueLabel}</p>
+						<p className="text-[11px] font-semibold tracking-wider uppercase text-gray-400 dark:text-[#888] mb-1.5 px-1">{queueLabel}</p>
 					)}
 					<div
                         onClick={handleCardClick}
@@ -130,7 +128,7 @@ export default React.memo(function ProblemReviewCard({ problem, onUpdate, isSele
 									<span className="truncate">{problem.name}</span>
 									{problem.link && <LinkIcon className="w-3.5 h-3.5 text-gray-400 dark:text-[#888] shrink-0" />}
 								</a>
-								<span className={`${pixelFont.className} text-[11px] tracking-wide shrink-0 ${diffPixelColor}`}>
+								<span className={`text-[12px] font-semibold shrink-0 ${diffPixelColor}`}>
 									{problem.difficulty}
 								</span>
 							</div>
@@ -200,28 +198,31 @@ export default React.memo(function ProblemReviewCard({ problem, onUpdate, isSele
                             )}
 
 							{/* Action Control */}
-							{/* With the circles open, top-align so the star and check line up with
-							    the circles rather than circles plus their labels. */}
-							<div className={`flex ${showOptions ? 'items-start' : 'items-center'} gap-2 w-full mt-auto ${!isCompressed ? 'md:w-auto' : ''}`}>
+							{/* On wide cards the circles show right away; on phones and the narrow
+							    card a "How hard?" button opens them first. Wherever the circles
+							    show, top-align so the star and check line up with the circles
+							    rather than circles plus their labels. */}
+							<div className={`flex ${showOptions ? 'items-start' : isCompressed ? 'items-center' : 'items-center md:items-start'} gap-2 w-full mt-auto ${!isCompressed ? 'md:w-auto' : ''}`}>
 								<button
 									onClick={handleStarToggle}
-									className={`p-1.5 rounded-full hover:bg-gray-100 dark:hover:bg-white/[0.08] transition-colors shrink-0 ${showOptions ? "mt-0.5 sm:mt-1" : ""}`}
+									className={`p-1.5 rounded-full hover:bg-gray-100 dark:hover:bg-white/[0.08] transition-colors shrink-0 ${showOptions ? "mt-0.5 sm:mt-1" : isCompressed ? "" : "md:mt-1"}`}
 									title={isStarred ? "Unstar" : "Star"}
 								>
 									<Star className={`w-4 h-4 transition-colors ${isStarred ? "fill-yellow-400 text-yellow-400" : "text-gray-400 dark:text-[#555]"}`} />
 								</button>
 
-								{!showOptions ? (
+								{!showOptions && (
 									<button
 										type="button"
 										onClick={(e) => { e.stopPropagation(); setShowOptions(true) }}
-										className={`${pixelFont.className} bg-white dark:bg-white/[0.04] border border-gray-200 dark:border-white/[0.08] shadow-sm text-[11px] tracking-wide text-gray-700 dark:text-[rgba(255,255,255,0.9)] rounded-md flex-1 h-8 hover:border-gray-300 dark:hover:border-white/[0.15] transition-colors ${isCompressed ? '' : 'md:flex-none md:w-[150px] md:h-9'}`}
+										className={`bg-white dark:bg-white/[0.04] border border-gray-200 dark:border-white/[0.08] shadow-sm text-[13px] font-medium text-gray-700 dark:text-[rgba(255,255,255,0.9)] rounded-md flex-1 h-8 hover:border-gray-300 dark:hover:border-white/[0.15] transition-colors ${isCompressed ? '' : 'md:hidden'}`}
 									>
-										HOW HARD?
+										How hard?
 									</button>
-								) : (
-									<RatingCircles value={selectedRating} onChange={setSelectedRating} disabled={submitting} className="flex-1 justify-end" />
 								)}
+								<div className={`flex-1 justify-end ${showOptions ? 'flex' : isCompressed ? 'hidden' : 'hidden md:flex'}`}>
+									<RatingCircles value={selectedRating} onChange={setSelectedRating} disabled={submitting} className="justify-end" />
+								</div>
 
 								<button
 									onClick={handleReview}

@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input"
 import ExtensionCallout from "@/components/ExtensionCallout"
 import { connectAndSync, type SyncResult, type SyncStep } from "@/lib/syncClient"
 import { cn } from "@/lib/utils"
-import { FIELD_INPUT, FIELD_LABEL, GLASS_PANEL, MC_BTN, PAGE_TITLE, pixelFont } from "@/lib/ui"
+import { FIELD_INPUT, FIELD_LABEL, GLASS_PANEL, MC_BTN, PAGE_TITLE} from "@/lib/ui"
 
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`
 
@@ -68,7 +68,7 @@ export default function OnboardingPanel() {
     }
   }
 
-  const btn = cn(MC_BTN, pixelFont.className, "inline-flex h-9 items-center justify-center gap-2 px-4 text-[10px] uppercase tracking-wide")
+  const btn = cn(MC_BTN, "inline-flex h-9 items-center justify-center gap-2 px-4 text-[13px] font-medium")
 
   return (
     <div className="mx-auto mt-10 max-w-xl px-4 pb-16">

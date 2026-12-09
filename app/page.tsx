@@ -2,7 +2,7 @@ import { getServerSession } from "next-auth/next"
 import { authOptions } from "@/lib/authOptions"
 import Link from "next/link"
 import { Silkscreen } from "next/font/google"
-import { Repeat, Bulletlist, Plus } from "pixelarticons/react"
+import { Repeat, Bulletlist, Plus, ArrowRight } from "pixelarticons/react"
 import { Button } from "@/components/ui/button"
 import {
 	Accordion,
@@ -39,16 +39,6 @@ export default async function Home() {
 			<div className="opacity-30 sm:opacity-100">
 				<SakuraPetals />
 			</div>
-			<div className="sakura-bee hidden md:block" style={{ left: "3%", top: 60 }} aria-hidden="true">
-				<SpriteCritter
-					sheet="/textures/critters/sprites/bee-sheet.png"
-					frameWidth={200}
-					frameHeight={186}
-					frames={14}
-					displayWidth={26}
-					durationMs={750}
-				/>
-			</div>
 			<main className="relative z-10 container mx-auto px-4 pt-16 pb-8">
 				{/* Hero + pills wrapper — the sakura tree sits behind this whole
 				    block (title, subtitle, and the three buttons), nudged right
@@ -63,6 +53,17 @@ export default async function Home() {
 						style={{ imageRendering: "pixelated" }}
 						aria-hidden="true"
 					/>
+					{/* The bee hovers by the right side of the tree, clear of the text. */}
+					<div className="sakura-bee hidden md:block" style={{ left: "calc(58% + 9rem)", top: 170 }} aria-hidden="true">
+						<SpriteCritter
+							sheet="/textures/critters/sprites/bee-sheet.png"
+							frameWidth={200}
+							frameHeight={186}
+							frames={14}
+							displayWidth={26}
+							durationMs={750}
+						/>
+					</div>
 
 					{/* Hero Section */}
 					<section className="relative z-10 max-w-4xl mx-auto text-center">
@@ -84,31 +85,42 @@ export default async function Home() {
 					</section>
 
 					{/* FSRS Information Section */}
-					<section className={`${pixelFont.variable} relative z-10 max-w-4xl mx-auto mt-10 mb-10 flex justify-center flex-wrap gap-4 [font-family:var(--font-pixel)]`}>
-						<Link href="/review" passHref>
-							<Button className={`mx-2 flex items-center gap-2 text-xs ${MC_BTN}`}>
-								<span>Start Reviewing</span>
-								<Repeat className="w-5 h-5" />
-							</Button>
-						</Link>
-						<Link href="/problems" passHref>
-							<Button className={`mx-2 flex items-center gap-2 text-xs ${MC_BTN}`}>
-								<span>All Problems</span>
-								<Bulletlist className="w-5 h-5" />
-							</Button>
-						</Link>
-						<Link href="/add" passHref>
-							<Button className={`mx-2 flex items-center gap-2 text-xs ${MC_BTN}`}>
-								<span>Add a Problem</span>
-								<Plus className="w-5 h-5" />
-							</Button>
-						</Link>
+					<section className="relative z-10 max-w-4xl mx-auto mt-10 mb-10 flex justify-center flex-wrap gap-4">
+						{isAuthenticated ? (
+							<>
+								<Link href="/review" passHref>
+									<Button className={`mx-2 flex items-center gap-2 text-[13px] font-medium ${MC_BTN}`}>
+										<span>Start reviewing</span>
+										<Repeat className="w-5 h-5" />
+									</Button>
+								</Link>
+								<Link href="/problems" passHref>
+									<Button className={`mx-2 flex items-center gap-2 text-[13px] font-medium ${MC_BTN}`}>
+										<span>All problems</span>
+										<Bulletlist className="w-5 h-5" />
+									</Button>
+								</Link>
+								<Link href="/add" passHref>
+									<Button className={`mx-2 flex items-center gap-2 text-[13px] font-medium ${MC_BTN}`}>
+										<span>Add a problem</span>
+										<Plus className="w-5 h-5" />
+									</Button>
+								</Link>
+							</>
+						) : (
+							<Link href="/login?callbackUrl=/dashboard" passHref>
+								<Button className={`h-11 px-6 flex items-center gap-2 text-[15px] font-medium ${MC_BTN}`}>
+									<span>Get started, it&apos;s free</span>
+									<ArrowRight className="w-5 h-5" />
+								</Button>
+							</Link>
+						)}
 					</section>
 				</div>
 
 				{/* What it does, in plain words, before any scheduler detail. */}
 				<section className="relative z-10 max-w-3xl mx-auto mb-10 px-1">
-					<h2 className="text-2xl italic text-white mb-5 [font-family:var(--font-playfair)]">How it works</h2>
+					<h2 className="text-2xl italic font-bold text-white mb-5 [font-family:var(--font-merriweather)]">How it works</h2>
 					<ol className="grid gap-4 sm:grid-cols-3">
 						{[
 							["Solve", "Import your LeetCode and Codeforces history, or add problems as you solve them."],
@@ -246,7 +258,7 @@ export default async function Home() {
 						initial={{ opacity: 0, y: 20 }}
 						animate={{ opacity: 1, y: 0 }}
 						transition={{ duration: 0.5, delay: 0.6 }}
-						className={`${pixelFont.variable} text-center [&_[data-slot=card-title]]:[font-family:var(--font-pixel)] [&_[data-slot=card-title]]:text-lg [&_[data-slot=card-title]]:mb-1 [&_button]:rounded-none [&_button]:bg-[#8b8b8b] [&_button]:text-white [&_button]:[text-shadow:1px_1px_0_#3f3f3f] [&_button]:shadow-[inset_2px_2px_0_0_#ffffff66,inset_-2px_-2px_0_0_#00000066,2px_2px_0_0_#000] [&_button]:hover:bg-[#9d9d9d] [&_button]:active:translate-y-[1px]`}
+						className={`${pixelFont.variable} text-center [&_[data-slot=card-title]]:[font-family:var(--font-merriweather)] [&_[data-slot=card-title]]:font-bold [&_[data-slot=card-title]]:text-xl [&_[data-slot=card-title]]:mb-1 [&_button]:rounded-none [&_button]:bg-[#8b8b8b] [&_button]:text-white [&_button]:[text-shadow:1px_1px_0_#3f3f3f] [&_button]:shadow-[inset_2px_2px_0_0_#ffffff66,inset_-2px_-2px_0_0_#00000066,2px_2px_0_0_#000] [&_button]:hover:bg-[#9d9d9d] [&_button]:active:translate-y-[1px]`}
 					>
 						<AuthSection
 							authenticated={isAuthenticated}

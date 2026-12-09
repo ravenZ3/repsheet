@@ -1,7 +1,10 @@
 import { Silkscreen } from "next/font/google"
 
-// Shared Repsheet look: pixel font for short button text, serif labels, Minecraft-style bevelled
-// buttons, and the dark glass panel used by the Problems and Add pages.
+// Shared Repsheet look. Type has three jobs:
+//   pixel font: the logo and big numbers only (it is hard to read small)
+//   Merriweather: headings and reading text
+//   sans (Geist): controls, buttons, small labels
+// plus Minecraft-style bevelled buttons and the dark glass panel.
 
 export const pixelFont = Silkscreen({ weight: ["400", "700"], subsets: ["latin"] })
 
@@ -24,10 +27,17 @@ export const MC_BTN_DARK =
 export const GLASS_PANEL =
   "bg-white/[0.03] border border-white/[0.08] backdrop-blur-3xl rounded-[16px] shadow-2xl"
 
-export const PAGE_TITLE = "text-3xl italic text-white [font-family:var(--font-playfair)]"
+export const SERIF = "[font-family:var(--font-merriweather)]"
 
-// Labels use the serif: the pixel font is hard to read at small sizes, so it
-// is kept for short button text only.
+export const PAGE_TITLE = "text-3xl italic font-bold text-white [font-family:var(--font-merriweather)]"
+
+// Headings of cards and panels.
+export const CARD_TITLE =
+  "text-[14px] font-bold text-gray-900 dark:text-[rgba(255,255,255,0.95)] [font-family:var(--font-merriweather)]"
+
+// Text on bevelled buttons and toggles.
+export const BTN_TEXT = "text-[13px] font-medium"
+
 export const FIELD_LABEL = "block text-[13px] italic text-gray-300 [font-family:var(--font-merriweather)]"
 
 export const FIELD_INPUT =
