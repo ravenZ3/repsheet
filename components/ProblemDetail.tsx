@@ -10,7 +10,7 @@ import cpp from "react-syntax-highlighter/dist/esm/languages/hljs/cpp"
 import python from "react-syntax-highlighter/dist/esm/languages/hljs/python"
 import java from "react-syntax-highlighter/dist/esm/languages/hljs/java"
 import javascript from "react-syntax-highlighter/dist/esm/languages/hljs/javascript"
-import { githubGist, stackoverflowDark } from "react-syntax-highlighter/dist/esm/styles/hljs"
+import { stackoverflowDark } from "react-syntax-highlighter/dist/esm/styles/hljs"
 SyntaxHighlighter.registerLanguage("cpp", cpp)
 SyntaxHighlighter.registerLanguage("c++", cpp)
 SyntaxHighlighter.registerLanguage("python", python)
@@ -54,15 +54,6 @@ const MD_CLASSES = {
 }
 
 function MarkdownContent({ content }: { content: string }) {
-    const [isDark, setIsDark] = useState(false)
-    useEffect(() => {
-        const check = () => setIsDark(document.documentElement.classList.contains("dark"))
-        check()
-        const observer = new MutationObserver(check)
-        observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] })
-        return () => observer.disconnect()
-    }, [])
-
     return (
         <div style={{ fontFeatureSettings: '"liga" 1, "kern" 1, "calt" 0', overflowWrap: "anywhere", wordBreak: "break-word", minWidth: 0 }}>
             <ReactMarkdown
@@ -83,14 +74,14 @@ function MarkdownContent({ content }: { content: string }) {
                         return (
                             <SyntaxHighlighter
                                 language={match?.[1] || "cpp"}
-                                style={isDark ? stackoverflowDark : githubGist}
+                                style={stackoverflowDark}
                                 customStyle={{
                                     margin: "0 0 12px 0",
                                     borderRadius: "8px",
                                     fontSize: "12px",
                                     fontFamily: "var(--font-fira-code)",
                                     fontVariantLigatures: "none",
-                                    border: isDark ? "1px solid rgba(255,255,255,0.05)" : "1px solid #e5e7eb",
+                                    border: "1px solid rgba(255,255,255,0.05)",
                                 }}
                             >
                                 {code}

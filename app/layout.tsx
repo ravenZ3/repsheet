@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Merriweather, Playfair_Display, Fira_Code, Slabo_27px } from "next/font/google";
 import "./globals.css";
-import ThemeToggle from "@/components/ThemeToggle";
 import Navbar from "@/components/Navbar";
 import { AuthProvider } from "@/components/AuthProvider";
 import FloatingAddButton from "@/components/FloatingAddButton";
 import { Analytics } from "@vercel/analytics/next";
+import { Toaster } from "@/components/ui/sonner";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
 const geistSans = Geist({
@@ -54,7 +54,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className="dark" style={{ colorScheme: "dark" }}>
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${merriweather.variable} ${playfair.variable} ${firaCode.variable} ${slabo.variable} antialiased bg-[#F4F5F7] text-gray-900 dark:bg-[#0a0a0a] dark:text-[rgba(255,255,255,0.9)]`}
       >
@@ -66,11 +66,8 @@ export default function RootLayout({
             </main>
           </div>
 
-          <div className="fixed bottom-5 right-5 z-50">
-            <ThemeToggle />
-          </div>
-
           <FloatingAddButton />
+          <Toaster position="top-center" offset={72} closeButton />
         </AuthProvider>
         <Analytics />
         <SpeedInsights />
