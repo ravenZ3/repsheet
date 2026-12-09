@@ -110,6 +110,8 @@ model Problem {
   // automatically, so without these each query is a full collection scan.
   @@index([userId, nextReviewDate])
   @@index([userId, link])
+  // The Problems page lists newest solves first.
+  @@index([userId, dateSolved])
 }
 
 // FSRS state per user+pattern, replacing per-Problem scheduling for any
