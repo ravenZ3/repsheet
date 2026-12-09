@@ -3,6 +3,8 @@ import { getServerSession } from "next-auth/next"
 import { authOptions } from "@/lib/authOptions"
 import prisma from "@/lib/prisma"
 import { reportError } from "@/lib/apiError";
+import { displayNextReview } from "@/lib/reviewQueue"
+import { getCatalog } from "@/lib/patterns"
 
 export async function GET() {
 	try {
@@ -46,7 +48,12 @@ export async function GET() {
 			take: 2000, // Capping at 2000 to prevent extreme browser memory exhaustion long-term
 		})
 
-		return NextResponse.json(problems)
+		const progressRows = await prisma.patternProgress.findMany({
+			where: { userId: session.user.id },
+			select: { patternId: true, nextReviewDate: true },
+		})
+		// Pattern problems are scheduled through their pattern; show that date.
+		return NextResponse.json(displayNextReview(getCatalog(), problems, progressRows, new Date()))
 	} catch (error) {
 		reportError("problem/all", error)
 		return NextResponse.json(

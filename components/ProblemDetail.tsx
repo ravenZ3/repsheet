@@ -290,14 +290,13 @@ export default function ProblemDetail({ problem, onUpdate, onClose }: ProblemDet
         setError(null)
     }, [problem])
 
+    // saveChanges is itself debounced, so this saves 2 s after the last keystroke.
     useEffect(() => {
-        const debouncedSave = debounce(() => {
-            if (problem.notes !== editableForm.notes || problem.mistakesMade !== editableForm.mistakesMade) {
-                saveChanges(editableForm)
-            }
-        }, DEBOUNCE_DELAY)
-        debouncedSave()
-        return () => debouncedSave.cancel()
+        // Null and "" are the same empty note; without this, opening a
+        // problem with no notes fired a save and showed "Saved".
+        if ((problem.notes ?? "") !== editableForm.notes || (problem.mistakesMade ?? "") !== editableForm.mistakesMade) {
+            saveChanges(editableForm)
+        }
     }, [editableForm, problem, saveChanges])
 
     const getFsrsContext = () => {
@@ -359,9 +358,9 @@ export default function ProblemDetail({ problem, onUpdate, onClose }: ProblemDet
                         </button>
                     </div>
                     <AnimatePresence mode="wait">
-                        {saving && <motion.div key="saving" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><Loader2 className="w-3.5 h-3.5 animate-spin text-blue-500" /></motion.div>}
-                        {error && <motion.div key="error" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><AlertCircle className="w-3.5 h-3.5 text-red-500" /></motion.div>}
-                        {lastSaved && !saving && !error && <motion.div key="saved" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><Check className="w-3.5 h-3.5 text-green-500" /></motion.div>}
+                        {saving && <motion.div key="saving" role="status" className="flex items-center gap-1 text-[11px] text-blue-400" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><Loader2 className="w-3.5 h-3.5 animate-spin" />Saving</motion.div>}
+                        {error && <motion.div key="error" role="status" title={error} className="flex items-center gap-1 text-[11px] text-red-400" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><AlertCircle className="w-3.5 h-3.5" />Not saved</motion.div>}
+                        {lastSaved && !saving && !error && <motion.div key="saved" role="status" className="flex items-center gap-1 text-[11px] text-green-500" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><Check className="w-3.5 h-3.5" />Saved</motion.div>}
                     </AnimatePresence>
                     {problem.link && (
                         <a href={problem.link} target="_blank" rel="noopener noreferrer"

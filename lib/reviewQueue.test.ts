@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { buildGlobalQueue, dueCounts, type QueueProblem, type ProgressRow } from "./reviewQueue"
+import { buildGlobalQueue, displayNextReview, dueCounts, type QueueProblem, type ProgressRow } from "./reviewQueue"
 import type { Catalog } from "./patterns/types"
 
 const NOW = new Date("2026-12-09T12:00:00Z")
@@ -124,5 +124,26 @@ describe("dueCounts", () => {
   })
   it("treats a zero limit as unlimited", () => {
     expect(dueCounts(7, 0, 0)).toEqual({ totalDue: 7, dueToday: 7, backlog: 0 })
+  })
+})
+
+describe("displayNextReview", () => {
+  const twoSum = () => problem({ name: "Two Sum", link: "https://leetcode.com/problems/two-sum/", nextReviewDate: PAST })
+
+  it("shows the pattern's date for a pattern problem", () => {
+    const [p] = displayNextReview(catalog, [twoSum()], [{ patternId: "hashing", nextReviewDate: FUTURE }], NOW)
+    expect(p.nextReviewDate).toEqual(FUTURE)
+  })
+
+  it("treats a pattern with no progress as due now", () => {
+    const [p] = displayNextReview(catalog, [problem({ name: "Two Sum", link: null, nextReviewDate: FUTURE })], [], NOW)
+    expect(p.nextReviewDate).toEqual(NOW)
+  })
+
+  it("keeps the problem's own date when starred or outside the catalog", () => {
+    const starred = { ...twoSum(), isStarred: true }
+    const cf = problem({ nextReviewDate: FUTURE })
+    const out = displayNextReview(catalog, [starred, cf], [{ patternId: "hashing", nextReviewDate: NOW }], NOW)
+    expect(out.map((p) => p.nextReviewDate)).toEqual([PAST, FUTURE])
   })
 })
