@@ -80,6 +80,14 @@ DATABASE_URL=mongodb+srv://...
 NEXTAUTH_SECRET=your_secret
 ```
 
+For password reset emails (optional locally, where links are printed to the server log instead):
+
+```env
+# Gmail with an app password, no domain needed:
+EMAIL_SERVER=smtps://you%40gmail.com:APP_PASSWORD@smtp.gmail.com:465
+EMAIL_FROM="Repsheet <you@gmail.com>"
+```
+
 ---
 
 ## 🧾 License

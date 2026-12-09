@@ -59,6 +59,7 @@ model User {
   problems         Problem[]
   reviews          Review[]
   patternProgress  PatternProgress[]
+  passwordResetTokens PasswordResetToken[]
 }
 
 model VerificationToken {
@@ -150,4 +151,17 @@ model Review {
 
   // Dashboard heatmap queries reviews by user + date window.
   @@index([userId, date])
+}
+
+// One-time password reset links. Only a SHA-256 hash of the token is stored,
+// so a database leak cannot be turned into working reset links.
+model PasswordResetToken {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }

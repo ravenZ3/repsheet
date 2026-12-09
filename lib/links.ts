@@ -9,3 +9,6 @@ export const EXTENSION_LINKS: { firefox: string | null; chrome: string | null } 
   firefox: null,
   chrome: null,
 }
+
+/** Where people can reach a human about their account. */
+export const SUPPORT_EMAIL = "ramjankhandelwal7@gmail.com"
