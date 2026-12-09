@@ -12,45 +12,10 @@ import {
 } from "@/components/ui/accordion"
 import { MotionDiv } from "@/components/MotionWrapper"
 import { AuthSection } from "@/components/AuthSection"
-import VineRope, { type VineSprite } from "@/components/VineRope"
 import SakuraPetals from "@/components/SakuraPetals"
 import Butterfly from "@/components/Butterfly"
 import SpriteCritter from "@/components/SpriteCritter"
 import ExtensionCallout from "@/components/ExtensionCallout"
-
-// Denser foliage: a sprite at nearly every other rope point instead of one
-// every five, cycling through all available plant textures plus the sakura
-// blossom (appearing twice in the cycle for more pink coverage) so the vine
-// reads as fully overgrown rather than sparse.
-const FOLIAGE_CYCLE = [
-	"/textures/plants/fern.png",
-	"/textures/sakura-petals.png",
-	"/textures/plants/dandelion.png",
-	"/textures/plants/monstera.png",
-	"/textures/sakura-petals.png",
-	"/textures/plants/oxeye_daisy.png",
-	"/textures/plants/aster.png",
-	"/textures/plants/iris_yellow.png",
-	"/textures/plants/grass_tall.png",
-	"/textures/plants/grass_tall_flowering.png",
-]
-
-const LEAF_SIZE = 26
-
-function buildVineSprites(ropeIndex: number, pointIndices: number[], offset: number): VineSprite[] {
-	return pointIndices.map((pointIndex, i) => ({
-		ropeIndex,
-		pointIndex,
-		src: FOLIAGE_CYCLE[(i + offset) % FOLIAGE_CYCLE.length],
-		size: LEAF_SIZE,
-	}))
-}
-
-const DENSE_POINTS = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26]
-const VINE_SPRITES: VineSprite[] = [
-	...buildVineSprites(0, DENSE_POINTS, 0),
-	...buildVineSprites(1, DENSE_POINTS, 5),
-]
 
 const pixelFont = Silkscreen({ weight: ["400", "700"], subsets: ["latin"], variable: "--font-pixel" })
 
@@ -69,11 +34,10 @@ export default async function Home() {
 
 	return (
 		<div className="relative min-h-screen bg-transparent">
-			{/* On phones there's no margin to keep these clear of the text, so
+			{/* On phones there's no margin to keep the petals clear of the text, so
 			    they're dimmed to a background accent instead of hidden. */}
 			<div className="opacity-30 sm:opacity-100">
 				<SakuraPetals />
-				<VineRope height={560} anchors={[0.04, 0.96]} pointsPerRope={30} sprites={VINE_SPRITES} />
 			</div>
 			<div className="sakura-bee hidden md:block" style={{ left: "3%", top: 60 }} aria-hidden="true">
 				<SpriteCritter
