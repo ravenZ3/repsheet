@@ -1,5 +1,5 @@
 import type { Catalog } from "@/lib/patterns/types"
-import { buildPatternView, extractLeetcodeSlug, normalizeName, splitPatternProblems, type MatchableProblem } from "@/lib/patterns/match"
+import { buildPatternView, canMatchByName, extractLeetcodeSlug, normalizeName, splitPatternProblems, type MatchableProblem } from "@/lib/patterns/match"
 
 /**
  * The global review queue, shared by the review page, the dashboard counters
@@ -136,7 +136,7 @@ export function dueCounts(totalDue: number, reviewedToday: number, limit: number
  * the earliest next review among its patterns; a pattern with no progress yet
  * is due now. Starred and standalone problems keep their own date.
  */
-export function displayNextReview<T extends Pick<QueueProblem, "id" | "name" | "link" | "isStarred" | "nextReviewDate">>(
+export function displayNextReview<T extends Pick<QueueProblem, "id" | "name" | "link" | "platform" | "isStarred" | "nextReviewDate">>(
   catalog: Catalog,
   problems: T[],
   progressRows: Pick<ProgressRow, "patternId" | "nextReviewDate">[],
@@ -156,7 +156,10 @@ export function displayNextReview<T extends Pick<QueueProblem, "id" | "name" | "
   return problems.map((p) => {
     if (p.isStarred) return p
     const slug = extractLeetcodeSlug(p.link)
-    const ids = new Set([...(slug ? bySlug.get(slug) ?? [] : []), ...(byName.get(normalizeName(p.name)) ?? [])])
+    const ids = new Set([
+      ...(slug ? bySlug.get(slug) ?? [] : []),
+      ...(canMatchByName(p) ? byName.get(normalizeName(p.name)) ?? [] : []),
+    ])
     if (ids.size === 0) return p
     let next: Date | null = null
     for (const id of ids) {

@@ -27,6 +27,19 @@ export function normalizeName(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]/g, "")
 }
 
+/**
+ * Name matching is a fallback for LeetCode problems added by hand without a
+ * link. A problem whose link or platform says it is from somewhere else must
+ * never match by name: Codeforces has its own "Reverse String", "Permutations"
+ * and "Bus Routes", which were being filed under LeetCode patterns.
+ */
+export function canMatchByName(p: { link?: string | null; platform?: string | null }): boolean {
+  const link = p.link?.trim()
+  if (link && !/leetcode\.com/i.test(link)) return false
+  const platform = p.platform?.trim().toLowerCase()
+  return !platform || platform === "leetcode"
+}
+
 export function buildProblemIndex(problems: MatchableProblem[]): {
   bySlug: Map<string, MatchableProblem>
   byName: Map<string, MatchableProblem>
@@ -37,7 +50,7 @@ export function buildProblemIndex(problems: MatchableProblem[]): {
     const slug = extractLeetcodeSlug(p.link)
     if (slug && !bySlug.has(slug)) bySlug.set(slug, p)
     const key = normalizeName(p.name)
-    if (key && !byName.has(key)) byName.set(key, p)
+    if (key && canMatchByName(p) && !byName.has(key)) byName.set(key, p)
   }
   return { bySlug, byName }
 }
@@ -51,13 +64,13 @@ export function buildProblemIndex(problems: MatchableProblem[]): {
  */
 export function findPatternsForProblem(
   catalog: Catalog,
-  problem: Pick<MatchableProblem, "link" | "name">
+  problem: Pick<MatchableProblem, "link" | "name"> & { platform?: string | null }
 ): string[] {
   const slug = extractLeetcodeSlug(problem.link)
-  const nameKey = normalizeName(problem.name)
+  const nameKey = canMatchByName(problem) ? normalizeName(problem.name) : null
   const ids: string[] = []
   for (const pat of catalog.patterns) {
-    const hit = pat.problems.some((cp) => (slug && cp.slug === slug) || normalizeName(cp.name) === nameKey)
+    const hit = pat.problems.some((cp) => (slug && cp.slug === slug) || (nameKey !== null && normalizeName(cp.name) === nameKey))
     if (hit) ids.push(pat.id)
   }
   return ids

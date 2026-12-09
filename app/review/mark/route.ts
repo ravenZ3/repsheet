@@ -42,6 +42,7 @@ export async function POST(req: NextRequest) {
           isStarred: true,
           link: true,
           name: true,
+          platform: true,
         },
       }),
       prisma.user.findUnique({

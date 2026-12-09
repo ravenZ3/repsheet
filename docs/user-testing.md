@@ -54,3 +54,7 @@ Status: Open, Fixed (with commit), Won't fix (with reason).
 | 39 | Problems page | Low | A review 10 minutes away read "Next review: Tomorrow", and a fresh review "Last reviewed: -1d ago". Labels now compare calendar days. | Fixed |
 | 40 | Codeforces tags | Low | A second internal tag, `*broken`, also showed up as a topic. | Fixed |
 | 41 | Local testing note | Info | After a Prisma schema change, restart `next dev`, or new users get the old defaults (seen with showPatterns). Production builds regenerate the client. | Not a bug |
+| 42 | Review queue | High | Codeforces problems named like a LeetCode problem ("Reverse String", "Permutations", "Bus Routes", "Triangle") were filed under LeetCode patterns by the name fallback. Name matching now only applies to LeetCode problems or ones without a link. | Fixed |
+| 43 | Problem detail | Low | A just-added problem said "Solve it again, then rate how it went". A never-reviewed problem now asks how hard it was to set its first review. | Fixed |
+| 44 | Landing page | Medium | Logged out, the Get started card only offered GitHub and Google, with no way to use email. Added "or use your email". | Fixed |
+| 45 | Landing page | Low | Logged in, the card read "· start tracking..." with a stray dot when the email was empty. | Fixed |

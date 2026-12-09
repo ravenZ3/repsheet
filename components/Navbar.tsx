@@ -100,7 +100,7 @@ export default function Navbar() {
 
           {status === 'unauthenticated' && (
             <button
-              onClick={() => signIn()}
+              onClick={() => signIn(undefined, { callbackUrl: pathname === "/" ? "/dashboard" : pathname })}
               className="px-3 py-2 text-[14px] font-medium bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
             >
               Sign In
@@ -153,7 +153,7 @@ export default function Navbar() {
               <button
                 onClick={() => {
                   toggleMenu();
-                  signIn();
+                  signIn(undefined, { callbackUrl: pathname === "/" ? "/dashboard" : pathname });
                 }}
                 className={`${pixelFont.className} w-full text-left px-4 py-3 text-[11px] tracking-wide uppercase text-black bg-[#ffd84d] shadow-[inset_2px_2px_0_0_#ffffffaa,inset_-2px_-2px_0_0_#00000066,2px_2px_0_0_#000] hover:bg-[#ffe27a] transition-all`}
               >

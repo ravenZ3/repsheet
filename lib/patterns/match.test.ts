@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { extractLeetcodeSlug, normalizeName, buildProblemIndex, buildPatternView, splitPatternProblems } from "./match"
+import { extractLeetcodeSlug, normalizeName, buildProblemIndex, buildPatternView, splitPatternProblems, canMatchByName, findPatternsForProblem } from "./match"
 import type { MatchableProblem, PatternProgressLike } from "./match"
 import type { Catalog } from "./types"
 
@@ -53,6 +53,31 @@ describe("buildProblemIndex", () => {
   it("does not index non-leetcode links by slug", () => {
     const idx = buildProblemIndex(problems)
     expect(idx.bySlug.has("x")).toBe(false)
+  })
+  it("never name-matches a problem from another platform", () => {
+    const idx = buildProblemIndex(problems)
+    expect(idx.byName.has(normalizeName("Watermelon"))).toBe(false)
+  })
+})
+
+describe("canMatchByName", () => {
+  it.each([
+    [{ link: null, platform: "LeetCode" }, true],
+    [{ link: "", platform: null }, true],
+    [{ link: "https://leetcode.com/problems/two-sum/", platform: "LeetCode" }, true],
+    [{ link: "https://codeforces.com/contest/1/problem/A", platform: "Codeforces" }, false],
+    [{ link: null, platform: "Codeforces" }, false],
+    [{ link: "https://atcoder.jp/x", platform: null }, false],
+  ])("%j -> %s", (p, ok) => {
+    expect(canMatchByName(p)).toBe(ok)
+  })
+})
+
+describe("findPatternsForProblem", () => {
+  it("does not file a Codeforces problem under a LeetCode pattern with the same name", () => {
+    const cf = { name: "Group Anagrams", link: "https://codeforces.com/contest/9/problem/A", platform: "Codeforces" }
+    expect(findPatternsForProblem(catalog, cf)).toEqual([])
+    expect(findPatternsForProblem(catalog, { name: "Group Anagrams", link: null, platform: "LeetCode" })).toEqual(["sliding-window"])
   })
 })
 
