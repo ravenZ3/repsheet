@@ -488,7 +488,7 @@ export default function ProblemDetail({ problem, onUpdate, onClose }: ProblemDet
                             ? "Due for review. Solve it again, then rate how it went."
                             : "How hard was it? Your rating sets its first review."}
                     </p>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-start gap-2">
                         <RatingCircles value={rating} onChange={setRating} disabled={reviewing} />
                         <button
                             type="button"
@@ -496,7 +496,7 @@ export default function ProblemDetail({ problem, onUpdate, onClose }: ProblemDet
                             disabled={reviewing || !rating}
                             aria-label="Submit rating"
                             title={rating ? "Submit rating" : "Pick how hard it was first"}
-                            className="flex h-9 w-9 items-center justify-center rounded-md bg-white text-black shadow-sm transition-all hover:bg-white/90 active:scale-95 disabled:pointer-events-none disabled:opacity-40"
+                            className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-md bg-white text-black shadow-sm transition-all hover:bg-white/90 active:scale-95 disabled:pointer-events-none disabled:opacity-40"
                         >
                             {reviewing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-4 w-4" />}
                         </button>

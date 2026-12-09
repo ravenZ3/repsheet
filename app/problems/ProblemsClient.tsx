@@ -90,25 +90,26 @@ export default function ProblemsClient({
         []
     )
 
-    const handleSelect = useCallback(
-        (id: string) => {
-            setShowFilters(false)
-            const params = new URLSearchParams(searchParams.toString())
-            if (params.get("selected") === id) {
-                params.delete("selected")
-            } else {
-                params.set("selected", id)
-            }
-            router.push(`?${params.toString()}`, { scroll: false })
-        },
-        [router, searchParams]
-    )
+    // Opening or closing a problem only changes ?selected=. Every problem shown
+    // is already in the browser, so update the URL with the history API, which
+    // Next feeds into useSearchParams without asking the server to re-render the
+    // page (router.push re-ran the session check and every query on each click).
+    const handleSelect = useCallback((id: string) => {
+        setShowFilters(false)
+        const params = new URLSearchParams(window.location.search)
+        if (params.get("selected") === id) {
+            params.delete("selected")
+        } else {
+            params.set("selected", id)
+        }
+        window.history.pushState(null, "", `?${params.toString()}`)
+    }, [])
 
     const handleClose = useCallback(() => {
-        const params = new URLSearchParams(searchParams.toString())
+        const params = new URLSearchParams(window.location.search)
         params.delete("selected")
-        router.push(`?${params.toString()}`, { scroll: false })
-    }, [router, searchParams])
+        window.history.pushState(null, "", `?${params.toString()}`)
+    }, [])
 
     // Find selected problem — check display list first, then full cache
     const selectedProblem =
