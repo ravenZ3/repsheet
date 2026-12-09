@@ -4,6 +4,8 @@
  * can be tested directly.
  */
 
+import { topicTags } from "./tags"
+
 export type Difficulty = "Easy" | "Medium" | "Hard"
 
 export type AutofillTarget =
@@ -77,10 +79,6 @@ export interface AutofillFields {
 
 const DIFFICULTIES: Difficulty[] = ["Easy", "Medium", "Hard"]
 
-// Codeforces marks some problems with internal tags such as "*special" that
-// are not topics.
-const isTopic = (tag: string) => tag.trim() !== "" && !tag.startsWith("*")
-
 export function mapAutofillResult(data: AutofillData): AutofillFields {
   const tags = data.tags ?? data.topicTags?.map((t) => t.name) ?? []
   const difficulty = DIFFICULTIES.find((d) => d === data.difficulty) ?? "Medium"
@@ -89,6 +87,6 @@ export function mapAutofillResult(data: AutofillData): AutofillFields {
     platform: data.platform ?? "LeetCode",
     link: data.link ?? (data.titleSlug ? `https://leetcode.com/problems/${data.titleSlug}/` : ""),
     difficulty,
-    category: tags.filter(isTopic).join(", "),
+    category: topicTags(tags).join(", "),
   }
 }
