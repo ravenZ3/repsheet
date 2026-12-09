@@ -280,7 +280,7 @@ export default function ProblemDetailPanel({ problem, onClose, onUpdate }: Probl
                                                     contentStyle={{ backgroundColor: '#000', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', fontSize: '11px', color: '#fff' }}
                                                     itemStyle={{ color: '#3b82f6' }}
                                                     labelStyle={{ display: 'none' }}
-                                                    formatter={(val: number) => [`${val}%`, 'Retention']}
+                                                    formatter={(val) => [`${val ?? 0}%`, 'Retention']}
                                                 />
                                                 <Line
                                                     type="monotone"

@@ -4,6 +4,7 @@ import { useState, useCallback } from "react"
 import { Star, FileText, AlertTriangle } from "lucide-react"
 import { toast } from "sonner"
 import { type Problem, Difficulty } from "@prisma/client"
+import { useNow } from "@/lib/useNow"
 
 interface ProblemCardProps {
     problem: Problem
@@ -13,6 +14,7 @@ interface ProblemCardProps {
 }
 
 export default function ProblemCard({ problem, isSelected, onSelect, onUpdate }: ProblemCardProps) {
+    const now = useNow()
     const [isStarred, setIsStarred] = useState(problem.isStarred)
 
     const difficultyColor: Record<string, string> = {
@@ -27,13 +29,13 @@ export default function ProblemCard({ problem, isSelected, onSelect, onUpdate }:
             parts.push(`${problem.reviewCount} review${problem.reviewCount === 1 ? "" : "s"}`)
         }
         if (problem.nextReviewDate) {
-            const diffDays = Math.ceil((new Date(problem.nextReviewDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+            const diffDays = Math.ceil((new Date(problem.nextReviewDate).getTime() - now) / (1000 * 60 * 60 * 24))
             if (diffDays < 0) parts.push("overdue")
             else if (diffDays === 0) parts.push("due today")
             else if (diffDays === 1) parts.push("due tomorrow")
             else parts.push(`due in ${diffDays}d`)
         } else if (problem.lastReview) {
-            const diffDays = Math.floor((Date.now() - new Date(problem.lastReview).getTime()) / (1000 * 60 * 60 * 24))
+            const diffDays = Math.floor((now - new Date(problem.lastReview).getTime()) / (1000 * 60 * 60 * 24))
             if (diffDays === 0) parts.push("reviewed today")
             else parts.push(`last reviewed ${diffDays}d ago`)
         }
