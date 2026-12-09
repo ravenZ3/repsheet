@@ -3,7 +3,7 @@ import prisma from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
-import { rateLimit, clientIp } from "@/lib/rateLimit";
+import { limit, clientIp } from "@/lib/rateLimit";
 
 const signupSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -13,7 +13,7 @@ const signupSchema = z.object({
 
 export async function POST(req: Request) {
   // bcrypt makes each attempt expensive — throttle before doing any work.
-  const limited = rateLimit(`signup:${clientIp(req.headers)}`, 5, 60_000);
+  const limited = await limit(`signup:${clientIp(req.headers)}`, 5, 60_000);
   if (!limited.ok) {
     return NextResponse.json(
       { error: "Too many signup attempts. Try again shortly." },

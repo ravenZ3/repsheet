@@ -5,7 +5,7 @@ import GoogleProvider from "next-auth/providers/google"
 import CredentialsProvider from "next-auth/providers/credentials"
 import { type NextAuthOptions } from "next-auth"
 import bcrypt from "bcryptjs"
-import { rateLimit } from "@/lib/rateLimit"
+import { limit } from "@/lib/rateLimit"
 import { env } from "@/lib/env"
 
 export const authOptions: NextAuthOptions = {
@@ -35,7 +35,7 @@ export const authOptions: NextAuthOptions = {
         }
         // Throttle per email: bcrypt makes each attempt expensive, and
         // unthrottled tries are a brute-force / enumeration vector.
-        const limited = rateLimit(`login:${credentials.email.toLowerCase()}`, 5, 60_000);
+        const limited = await limit(`login:${credentials.email.toLowerCase()}`, 5, 60_000);
         if (!limited.ok) {
           throw new Error("Too many login attempts. Try again shortly.");
         }
