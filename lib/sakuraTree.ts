@@ -10,10 +10,10 @@ const BARK = [0x0c0510, 0x241026, 0x4c1f3a, 0x92434c, 0xd9806a]
 // the ground: violet in the shade, coral where the sun reaches it
 const GRASS = [0x25122f, 0x43204a, 0x7d3c52, 0xbf6a5c, 0xf0a07c]
 const B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
-const bayer = (x: number, y: number) => (B[(y & 3) * 4 + (x & 3)] + 0.5) / 16
-const hash = (x: number, y: number) => { let n = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263)) >>> 0; n = Math.imul(n ^ (n >>> 13), 1274126177) >>> 0; return ((n ^ (n >>> 16)) & 0xffff) / 65536 }
+export const bayer = (x: number, y: number) => (B[(y & 3) * 4 + (x & 3)] + 0.5) / 16
+export const hash = (x: number, y: number) => { let n = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263)) >>> 0; n = Math.imul(n ^ (n >>> 13), 1274126177) >>> 0; return ((n ^ (n >>> 16)) & 0xffff) / 65536 }
 const mix = (a: number, b: number, t: number) => a + (b - a) * t, soft = (t: number) => t * t * (3 - 2 * t)
-const noise = (x: number, y: number) => { const i = Math.floor(x), j = Math.floor(y), u = soft(x - i), v = soft(y - j); return mix(mix(hash(i, j), hash(i + 1, j), u), mix(hash(i, j + 1), hash(i + 1, j + 1), u), v) }
+export const noise = (x: number, y: number) => { const i = Math.floor(x), j = Math.floor(y), u = soft(x - i), v = soft(y - j); return mix(mix(hash(i, j), hash(i + 1, j), u), mix(hash(i, j + 1), hash(i + 1, j + 1), u), v) }
 
 export function drawTree() {
 	const px = new Uint32Array(W * H) // 0 is see-through, else 0xff______

@@ -113,7 +113,7 @@ export default function SakuraPetals({ className = "" }: { className?: string })
 		let last = performance.now()
 		const step = (now: number) => {
 			raf = requestAnimationFrame(step)
-			const dt = Math.min(0.05, (now - last) / 1000) // a tab in the background must not make them jump
+			const dt = Math.min(0.05, Math.max(0, now - last) / 1000) // the first frame can be stamped before `last`, and a tab in the background must not make them jump
 			last = now
 			const t = now / 1000
 			const pageLeft = parent.getBoundingClientRect().left

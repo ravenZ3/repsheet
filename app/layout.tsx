@@ -46,10 +46,10 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark" style={{ colorScheme: "dark" }}>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${merriweather.variable} ${firaCode.variable} antialiased bg-[#F4F5F7] text-gray-900 dark:bg-[#0a0a0a] dark:text-[rgba(255,255,255,0.9)]`}
+        className={`${geistSans.variable} ${geistMono.variable} ${merriweather.variable} ${firaCode.variable} antialiased bg-[#F4F5F7] text-gray-900 dark:bg-[#030304] dark:text-[rgba(255,255,255,0.9)]`}
       >
         <AuthProvider>
-          <div className="flex flex-col min-h-screen">
+          <div className="flex flex-col min-h-screen overflow-x-clip">
             <Navbar />
             <main className="flex-grow container mx-auto px-4 py-8">
               {children}

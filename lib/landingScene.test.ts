@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { drawNight, inside } from "./nightScene"
 import { drawTree, TREE_SIZE } from "./sakuraTree"
 import { windAt } from "./wind"
 
@@ -18,5 +19,13 @@ describe("landing page scene", () => {
 			expect(tree[y * TREE_SIZE]).toBe(0)
 			expect(tree[y * TREE_SIZE + TREE_SIZE - 1]).toBe(0)
 		}
+	})
+
+	it("leaves the sky behind the heading empty", () => {
+		const clear = { x: 200, y: 40, w: 200, h: 50 }
+		const night = drawNight({ w: 600, h: 310, horizon: 230, clear, moon: { x: 540, y: 50, r: 34 }, gate: { x: 60 }, lanterns: [{ x: 560, y: 225 }] })
+		const drawn = Array.from(night, (c, i) => ({ c, x: i % 600, y: Math.floor(i / 600) })).filter((p) => p.c)
+		expect(drawn.length).toBeGreaterThan(5000)
+		expect(drawn.some((p) => inside(clear, p.x, p.y))).toBe(false)
 	})
 })

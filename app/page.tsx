@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/accordion"
 import { MotionDiv } from "@/components/MotionWrapper"
 import { AuthSection } from "@/components/AuthSection"
+import NightScene from "@/components/NightScene"
 import SakuraPetals from "@/components/SakuraPetals"
 import SakuraTree from "@/components/SakuraTree"
 import Butterfly from "@/components/Butterfly"
@@ -34,8 +35,9 @@ export default async function Home() {
 	const isAuthenticated = !!session?.user
 
 	return (
-		<div className="relative min-h-screen overflow-x-clip bg-transparent">
+		<div className="relative min-h-screen bg-transparent">
 			<main className="relative z-10">
+				<NightScene className="-top-8 z-0 opacity-40 lg:opacity-100" />
 				{/* Over the tree but behind the text. On phones there's no margin to keep
 				    the petals clear of the text, so they're dimmed to a background accent. */}
 				<SakuraPetals className="z-[1] opacity-30 sm:opacity-100" />
@@ -45,7 +47,7 @@ export default async function Home() {
 				    spare it stands to the right of the text; on smaller screens it
 				    is a faint background motif. */}
 				<div className="relative">
-					<SakuraTree className="absolute z-0 -translate-x-1/2 h-auto top-0 left-[58%] w-72 opacity-25 sm:w-80 lg:-top-8 lg:left-[84%] lg:w-[400px] lg:opacity-60 xl:left-[86%]" />
+					<SakuraTree className="absolute z-0 -translate-x-1/2 h-auto top-0 left-[58%] w-72 opacity-25 sm:w-80 lg:-top-8 lg:left-[84%] lg:w-[400px] lg:opacity-100 lg:brightness-[0.82] xl:left-[86%]" />
 					{/* The bee hovers in the gap under the left side of the crown. */}
 					<div className="sakura-bee hidden lg:block lg:left-[calc(84%-5rem)] xl:left-[calc(86%-5rem)]" style={{ top: 245 }} aria-hidden="true">
 						<SpriteCritter
