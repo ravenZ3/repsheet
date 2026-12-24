@@ -13,6 +13,7 @@ import { getCatalog } from "@/lib/patterns"
 import { countReviewedToday } from "@/lib/reviewedToday";
 import { dayKeyIn, userDay } from "@/lib/userDay"
 import TimezoneSync from "@/components/TimezoneSync"
+import MissedProblems from "@/components/MissedProblems"
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ platform?: string }> }) {
 	const session = await getServerSession(authOptions)
@@ -42,7 +43,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 	const [user, problems, reviews, patternProgress] = await Promise.all([
 		prisma.user.findUnique({
 			where: { id: session.user.id },
-			select: { dailyReviewLimit: true, focusTags: true, timezone: true },
+			select: { dailyReviewLimit: true, focusTags: true, timezone: true, codeforcesHandle: true },
 		}),
 		prisma.problem.findMany({
 			where: baseWhere,
@@ -214,6 +215,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 				</div>
 				<LightningMage />
 			</div>
+
+			{user?.codeforcesHandle && <MissedProblems />}
 
 			<DashboardCharts data={data} progress={progress} today={today.key} />
 		</div>
