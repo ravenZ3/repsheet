@@ -17,7 +17,12 @@ So we separate **what you have solved** from **what you are trying to remember**
 
 **Maximize learning** (decided 2026-12-24). Not reviews done, streaks or an empty queue. Learning here means solving a problem again without help, and recognising the same idea in a problem you have never seen. When two options conflict, pick the one that teaches more per hour.
 
-Proposed because of this, not yet approved:
+It should show up as a higher contest rating **and** as being ready for interviews. Users do not choose between them. A normal day has:
+
+- one problem missed in a contest, or one new problem just above their level
+- a few reviews chosen by FSRS, including the LeetCode patterns interviews ask about
+
+The list of missed contest problems is built on the `missed-problems` branch. The rest is proposed, not yet approved:
 
 1. **No spoilers.** The review card names the pattern and topics before you try. Spotting the pattern is half the skill, so hide them, and your notes, until you rate or ask for a hint.
 2. **Rate what happened, not how it felt.** Again: could not solve it. Hard: needed a hint or a long struggle. Good: solved it alone. Easy: saw it at once. Asking for a hint suggests "hard".

@@ -4,6 +4,7 @@ export interface CfSubmission {
   id: number;
   verdict?: string;
   creationTimeSeconds: number;
+  author?: { participantType?: string };
   problem?: { name?: string; contestId?: number; index?: string; rating?: number; tags?: string[] };
 }
 
