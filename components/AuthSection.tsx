@@ -3,8 +3,9 @@
 import Link from "next/link"
 import { signIn, signOut } from "next-auth/react"
 import { Github, Chrome } from "lucide-react"
-import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+
+const BTN = "h-11 px-4 text-[14px] font-medium"
 
 interface AuthSectionProps {
 	authenticated: boolean
@@ -14,44 +15,36 @@ interface AuthSectionProps {
 export function AuthSection({ authenticated, email }: AuthSectionProps) {
 	if (authenticated) {
 		return (
-			<Card className="py-4">
+			<Card className="night-panel py-5">
 				<CardContent className="flex flex-col items-center gap-2">
-					<CardTitle>Welcome back</CardTitle>
+					<CardTitle className="text-2xl font-normal [font-family:var(--font-pixel)]">Welcome back</CardTitle>
 					<CardDescription>{email ? `${email} · ` : ""}Pick up where you left off</CardDescription>
-					<Button onClick={() => signOut()} className="mt-1">Sign Out</Button>
+					<button type="button" onClick={() => signOut()} className={`night-btn-dim mt-2 ${BTN}`}>Sign out</button>
 				</CardContent>
 			</Card>
 		)
 	}
 
 	return (
-		<Card>
+		<Card className="night-panel">
 			<CardHeader>
-				<CardTitle>Get Started</CardTitle>
+				<CardTitle className="text-2xl font-normal [font-family:var(--font-pixel)]">Get Started</CardTitle>
 				<CardDescription>Sign in to start tracking your coding journey</CardDescription>
 			</CardHeader>
 			<CardContent>
-				<div className="flex justify-center gap-4">
-					<Button onClick={() => signIn("github", { callbackUrl: "/dashboard" })} className="flex items-center gap-2">
+				<div className="flex flex-wrap justify-center gap-4">
+					<button type="button" onClick={() => signIn("github", { callbackUrl: "/dashboard" })} className={`night-btn ${BTN}`}>
 						<Github className="w-5 h-5" />
-						<span className="text-sm font-medium">
-							Sign in with GitHub
-						</span>
-					</Button>
-					<Button
-						onClick={() => signIn("google", { callbackUrl: "/dashboard" })}
-						variant="outline"
-						className="flex items-center gap-2"
-					>
+						<span>Sign in with GitHub</span>
+					</button>
+					<button type="button" onClick={() => signIn("google", { callbackUrl: "/dashboard" })} className={`night-btn-dim ${BTN}`}>
 						<Chrome className="w-5 h-5" />
-						<span className="text-sm font-medium">
-							Sign in with Google
-						</span>
-					</Button>
+						<span>Sign in with Google</span>
+					</button>
 				</div>
 				<p className="mt-4 text-center text-[13px] text-gray-400">
 					or{" "}
-					<Link href="/login?callbackUrl=/dashboard" className="text-white underline underline-offset-4 hover:text-gray-300">
+					<Link href="/login?callbackUrl=/dashboard" className="text-[#8fc3d6] underline underline-offset-4 hover:text-white">
 						use your email
 					</Link>
 				</p>

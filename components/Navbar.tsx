@@ -10,12 +10,6 @@ import SettingsDialog from './SettingsDialog';
 
 const pixelFont = Silkscreen({ weight: '400', subsets: ['latin'] });
 
-// "Minecraft panel" look used across the dashboard (platform toggles, stat
-// tiles, focus chips) — kept consistent here instead of the generic
-// rounded/shadow mobile menu.
-const MC_PANEL = "rounded-none bg-[#8b8b8b] shadow-[inset_2px_2px_0_0_#ffffff66,inset_-2px_-2px_0_0_#00000066,2px_2px_0_0_#000]";
-const MC_PANEL_RECESSED = "rounded-none bg-[#3a3a3a] shadow-[inset_-2px_-2px_0_0_#ffffff33,inset_2px_2px_0_0_#00000080,2px_2px_0_0_#000]";
-
 export default function Navbar() {
   const pathname = usePathname();
   const { status } = useSession();
@@ -45,9 +39,7 @@ export default function Navbar() {
       }`;
   };
 
-  const mobileLinkClass = (path: string) =>
-    `w-full text-left px-4 py-3 text-[14px] font-medium text-white transition-colors ${pathname === path ? MC_PANEL_RECESSED : `${MC_PANEL} hover:bg-[#9d9d9d]`
-    }`;
+  const mobileLinkClass = 'night-btn-dim justify-start px-4 py-3 text-[14px] font-medium';
 
   return (
     <nav className="bg-background/80 backdrop-blur-sm border-b border-border sticky top-0 z-50">
@@ -60,7 +52,10 @@ export default function Navbar() {
         <div className="md:hidden">
           <button
             onClick={toggleMenu}
-            className={`p-2 text-white focus:outline-none active:translate-y-px ${isMenuOpen ? MC_PANEL_RECESSED : MC_PANEL}`}
+            className="night-btn-dim p-2"
+            data-pressed={isMenuOpen}
+            aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={isMenuOpen}
           >
             {isMenuOpen ? <X size={22} /> : <MenuIcon size={22} />}
           </button>
@@ -101,7 +96,7 @@ export default function Navbar() {
           {status === 'unauthenticated' && (
             <button
               onClick={() => signIn(undefined, { callbackUrl: pathname === "/" ? "/dashboard" : pathname })}
-              className="px-3 py-2 text-[14px] font-medium bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
+              className={`night-btn px-4 py-1.5 text-[16px] ${pixelFont.className}`}
             >
               Sign In
             </button>
@@ -109,11 +104,9 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Mobile-only collapsible menu — rendered as a Minecraft-style inventory
-          panel (stone frame, chunky blocky buttons) to match the rest of the
-          app's pixel-art UI instead of a generic rounded dropdown. */}
+      {/* Mobile-only collapsible menu — a pixel panel in the night theme (globals.css). */}
       {isMenuOpen && (
-        <div className="md:hidden absolute left-2 right-2 top-full z-[60] mt-2 bg-[#2b2b2b] border-4 border-black shadow-[4px_4px_0_0_#000]">
+        <div className="md:hidden absolute left-2 right-2 top-full z-[60] mt-2 night-panel">
           <div className="flex flex-col gap-1.5 p-2">
             {status === 'loading' && (
               <div className="w-full py-4 text-center">
@@ -123,17 +116,17 @@ export default function Navbar() {
 
             {status === 'authenticated' && (
               <>
-                <Link href="/dashboard" onClick={toggleMenu} className={mobileLinkClass('/dashboard')}>Dashboard</Link>
-                <Link href="/problems" onClick={toggleMenu} className={mobileLinkClass('/problems')}>Problems</Link>
-                {showPatterns && <Link href="/patterns" onClick={toggleMenu} className={mobileLinkClass('/patterns')}>Patterns</Link>}
+                <Link href="/dashboard" onClick={toggleMenu} data-pressed={pathname === '/dashboard'} className={mobileLinkClass}>Dashboard</Link>
+                <Link href="/problems" onClick={toggleMenu} data-pressed={pathname === '/problems'} className={mobileLinkClass}>Problems</Link>
+                {showPatterns && <Link href="/patterns" onClick={toggleMenu} data-pressed={pathname === '/patterns'} className={mobileLinkClass}>Patterns</Link>}
                 <Link
                   href="/review"
                   onClick={toggleMenu}
-                  className={`w-full text-left px-4 py-3 text-[14px] font-medium text-black transition-all bg-[#ffd84d] shadow-[inset_2px_2px_0_0_#ffffffaa,inset_-2px_-2px_0_0_#00000066,2px_2px_0_0_#000] hover:bg-[#ffe27a]`}
+                  className="night-btn justify-start px-4 py-3 text-[14px] font-medium"
                 >
                   ★ Review
                 </Link>
-                <div className="w-full border-t-2 border-dashed border-[#555] my-1" aria-hidden="true" />
+                <div className="w-full border-t-2 border-dashed border-[#1f2e38] my-1" aria-hidden="true" />
                 <div className="w-full flex justify-start">
                   <SettingsDialog />
                 </div>
@@ -142,7 +135,7 @@ export default function Navbar() {
                     toggleMenu();
                     signOut({ callbackUrl: '/' });
                   }}
-                  className={`w-full text-left px-4 py-3 text-[14px] font-medium text-white transition-colors bg-[#7a2b2b] shadow-[inset_2px_2px_0_0_#ffffff33,inset_-2px_-2px_0_0_#00000066,2px_2px_0_0_#000] hover:bg-[#8e3333]`}
+                  className="night-btn-dim justify-start px-4 py-3 text-[14px] font-medium"
                 >
                   Sign Out
                 </button>
@@ -155,7 +148,7 @@ export default function Navbar() {
                   toggleMenu();
                   signIn(undefined, { callbackUrl: pathname === "/" ? "/dashboard" : pathname });
                 }}
-                className={`w-full text-left px-4 py-3 text-[14px] font-medium text-black bg-[#ffd84d] shadow-[inset_2px_2px_0_0_#ffffffaa,inset_-2px_-2px_0_0_#00000066,2px_2px_0_0_#000] hover:bg-[#ffe27a] transition-all`}
+                className="night-btn justify-start px-4 py-3 text-[14px] font-medium"
               >
                 Sign In
               </button>
