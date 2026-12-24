@@ -23,7 +23,7 @@ describe("landing page scene", () => {
 
 	it("leaves the sky behind the heading empty", () => {
 		const clear = { x: 200, y: 40, w: 200, h: 50 }
-		const night = drawNight({ w: 600, h: 310, horizon: 230, clear, moon: { x: 540, y: 50, r: 34 }, gate: { x: 60 }, lanterns: [{ x: 560, y: 225 }] })
+		const night = drawNight({ w: 600, h: 310, horizon: 230, clear, moon: { x: 540, y: 50, r: 34 }, gate: { x: 60 }, woods: 120, lanterns: [{ x: 560, y: 225 }] })
 		const drawn = Array.from(night, (c, i) => ({ c, x: i % 600, y: Math.floor(i / 600) })).filter((p) => p.c)
 		expect(drawn.length).toBeGreaterThan(5000)
 		expect(drawn.some((p) => inside(clear, p.x, p.y))).toBe(false)

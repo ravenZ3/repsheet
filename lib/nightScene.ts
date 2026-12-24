@@ -10,6 +10,7 @@ export interface Scene {
 	clear: { x: number; y: number; w: number; h: number } // no stars here: the heading
 	moon: { x: number; y: number; r: number }
 	gate: { x: number } | null
+	woods: number // how far firs may stand in from the left edge; 0 for none
 	lanterns: { x: number; y: number }[] // where the foot stands
 }
 
@@ -18,6 +19,12 @@ const HILLS = [
 	{ lift: 62, body: 0x0b0914, rim: 0x1c1529 },
 	{ lift: 36, body: 0x100b1a, rim: 0x2b1c38 },
 	{ lift: 16, body: 0x150d1f, rim: 0x452a47 },
+]
+
+const FIRS = [ // far to near: shade, needles, moonlit needles, rim
+	[0x0a0f18, 0x101a22, 0x1b2b30, 0x33474a],
+	[0x070d12, 0x0f1f20, 0x1d3a34, 0x4a6a58],
+	[0x04080b, 0x0b1a19, 0x1a3a30, 0x5d8063],
 ]
 
 // One letter per pixel. The lit window is drawn separately, since it flickers.
@@ -98,6 +105,45 @@ export function drawNight(s: Scene): Uint32Array {
 		}
 	})
 
+	// a Douglas fir: drooping tiers that widen toward the foot, the moon on their right
+	const fir = (cx: number, foot: number, tall: number, near: number) => {
+		const colors = FIRS[near], wide = tall * 0.21, tier = 5 + near * 1.5
+		for (let j = 0; j < tall; j++) {
+			const y = foot - tall + j, down = j / tall
+			const bark = down > 0.5 ? 1 + (near > 1 ? 1 : 0) : 0
+			for (let i = -bark; i <= bark; i++) put(cx + i, y, i > 0 ? 0x4a3036 : 0x150d14)
+			if (down > 0.93) continue // the bare foot of the trunk
+			for (const side of [-1, 1]) {
+				const row = j + side * tier * 0.25 + noise(cx + side * 9, j / 9) * 3 // the two sides don't match
+				const k = Math.floor(row / tier), step = row / tier - k
+				const reach = (1.2 + wide * Math.pow(down, 0.85)) * (0.45 + 0.55 * step) * (0.72 + 0.5 * hash(k + cx, side + 7))
+				for (let i = 0; i <= reach; i++) {
+					const x = cx + side * i, out = i / Math.max(1, reach)
+					const sag = Math.round(out * out * tier * 0.45) // boughs hang at their tips
+					if (out > 0.55 && hash(x, y) < (out - 0.55) * 1.1) continue
+					const v = 0.3 + side * out * 0.34 + (0.5 - step) * 0.42 + (noise(x / 2, y / 2) - 0.5) * 0.5
+					put(x, y + sag, pick(colors, Math.max(0, v), x, y))
+				}
+			}
+		}
+	}
+	// a sword fern: fronds arching out from one point
+	const fern = (cx: number, foot: number, size: number) => {
+		for (let f = 0; f < 9; f++) {
+			const lean = (f - 4) / 4, long = size * (0.75 + hash(cx + f, 3) * 0.4)
+			for (let t = 0; t <= 1; t += 0.5 / long) {
+				const x = Math.round(cx + lean * long * t), y = Math.round(foot - long * (1.15 - Math.abs(lean) * 0.45) * (t - 0.62 * t * t * (0.5 + Math.abs(lean))))
+				put(x, y, pick(FIRS[2], 0.25 + lean * 0.25 + t * 0.4, x, y))
+				if ((x + f) % 2 === 0) put(x, y + 1, FIRS[2][1])
+			}
+		}
+	}
+	const ground = (x: number) => Math.round(ridge(2, x)) + 7
+	if (s.woods) for (const [at, tall, near] of [[0.2, 74, 0], [0.33, 62, 0], [0.74, 58, 0], [0.86, 70, 0], [0.97, 50, 0], [0.27, 88, 1], [0.8, 46, 1], [0.93, 62, 1]]) {
+		const x = Math.round(at * s.woods)
+		fir(x, ground(x) - (near ? 0 : 5), tall, near)
+	}
+
 	if (s.gate) { // a torii: two leaning posts, a tie beam and a curved lintel
 		const gx = s.gate.x, foot = Math.round(ridge(2, gx)) + 5
 		const red = (x: number, y: number, v: number) => put(x, y, pick([0x2a0d1a, 0x5c1a2a, 0x97303a, 0xd2604f], v + (noise(x / 2, y / 3) - 0.5) * 0.25, x, y))
@@ -112,6 +158,19 @@ export function drawNight(s: Scene): Uint32Array {
 			for (let j = 0; j < 7; j++) if (j < 3) put(x, foot - 51 - lift + j, j ? 0x1b1022 : 0x6d4552)
 			else red(x, foot - 51 - lift + j, 0.7 - (j - 3) * 0.17)
 		}
+	}
+
+	if (s.woods) { // the nearest ones, in front of the gate's hill
+		for (const [at, tall] of [[0.15, 128], [0.02, 150]]) { const x = Math.round(at * s.woods); fir(x, s.horizon + 12, tall, 2) }
+		for (let x = 0; x < s.woods + 10; x++) { // low salal bushes, thinning out toward the gate
+			const high = (4 + 9 * noise(x / 7, 31)) * Math.max(0.3, 1 - (x / s.woods) * 0.9)
+			for (let j = 0; j < high + 9; j++) {
+				const y = Math.round(s.horizon + 12 - high + j)
+				if (hash(x, y) < 0.12 || 1 - (j - high) / 9 <= bayer(x, y)) continue
+				put(x, y, pick(FIRS[2], 0.62 - j / (high + 4) * 0.5 + (noise(x / 2.2, y / 2) - 0.5) * 0.8, x, y))
+			}
+		}
+		for (const at of [0.08, 0.24, 0.37, 0.68, 0.84]) fern(Math.round(at * s.woods), s.horizon + 13, 11 + hash(at * 100, 4) * 5)
 	}
 
 	for (const { x, y } of s.lanterns) LANTERN.forEach((row, j) => {
