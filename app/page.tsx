@@ -13,6 +13,7 @@ import {
 import { MotionDiv } from "@/components/MotionWrapper"
 import { AuthSection } from "@/components/AuthSection"
 import SakuraPetals from "@/components/SakuraPetals"
+import SakuraTree from "@/components/SakuraTree"
 import Butterfly from "@/components/Butterfly"
 import SpriteCritter from "@/components/SpriteCritter"
 import ExtensionCallout from "@/components/ExtensionCallout"
@@ -33,7 +34,7 @@ export default async function Home() {
 	const isAuthenticated = !!session?.user
 
 	return (
-		<div className="relative min-h-screen bg-transparent">
+		<div className="relative min-h-screen overflow-x-clip bg-transparent">
 			{/* On phones there's no margin to keep the petals clear of the text, so
 			    they're dimmed to a background accent instead of hidden. */}
 			<div className="opacity-30 sm:opacity-100">
@@ -41,20 +42,13 @@ export default async function Home() {
 			</div>
 			<main className="relative z-10 container mx-auto px-4 pt-16 pb-8">
 				{/* Hero + pills wrapper — the sakura tree sits behind this whole
-				    block (title, subtitle, and the three buttons), nudged right
-				    of center, as a faint background motif at every screen size. */}
+				    block (title, subtitle, and the three buttons). With room to
+				    spare it stands to the right of the text; on smaller screens it
+				    is a faint background motif. */}
 				<div className="relative">
-					<img
-						src="/textures/sakura-tree-large.png"
-						alt=""
-						width={600}
-						height={600}
-						className="absolute left-[58%] -translate-x-1/2 top-0 z-0 w-72 sm:w-80 md:w-96 h-auto opacity-20 pointer-events-none select-none"
-						style={{ imageRendering: "pixelated" }}
-						aria-hidden="true"
-					/>
-					{/* The bee hovers by the right side of the tree, clear of the text. */}
-					<div className="sakura-bee hidden md:block" style={{ left: "calc(58% + 9rem)", top: 170 }} aria-hidden="true">
+					<SakuraTree className="absolute z-0 -translate-x-1/2 h-auto top-0 left-[58%] w-72 opacity-25 sm:w-80 lg:-top-8 lg:left-[84%] lg:w-[400px] lg:opacity-60 xl:left-[86%]" />
+					{/* The bee hovers in the gap under the left side of the crown. */}
+					<div className="sakura-bee hidden lg:block lg:left-[calc(84%-5rem)] xl:left-[calc(86%-5rem)]" style={{ top: 245 }} aria-hidden="true">
 						<SpriteCritter
 							sheet="/textures/critters/sprites/bee-sheet.png"
 							frameWidth={200}

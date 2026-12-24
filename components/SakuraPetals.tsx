@@ -25,13 +25,11 @@ interface Petal {
 	swayAmp: number
 }
 
-// The sakura tree (img in page.tsx) sits behind the hero+pills block,
-// centered at 58% of the container width (a slight right offset) at every
-// screen size — this is the canopy region petals should originate from.
+// Petals start in the crown of the tree (SakuraTree), wherever the page has put it.
 function canopyBounds(width: number) {
-	const treeWidth = Math.min(384, width * 0.35) * 0.7 // canopy, not the full trunk/ground width
-	const center = width * 0.58
-	return { xMin: center - treeWidth / 2, xMax: center + treeWidth / 2 }
+	const tree = document.querySelector("[data-sakura-tree]")?.getBoundingClientRect()
+	if (!tree?.width) return { xMin: width * 0.45, xMax: width * 0.7 }
+	return { xMin: tree.left + tree.width * 0.1, xMax: tree.left + tree.width * 0.95 }
 }
 
 function spawnPetal(width: number, initialY: number): Petal {
