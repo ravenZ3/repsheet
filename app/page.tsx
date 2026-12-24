@@ -35,12 +35,11 @@ export default async function Home() {
 
 	return (
 		<div className="relative min-h-screen overflow-x-clip bg-transparent">
-			{/* On phones there's no margin to keep the petals clear of the text, so
-			    they're dimmed to a background accent instead of hidden. */}
-			<div className="opacity-30 sm:opacity-100">
-				<SakuraPetals />
-			</div>
-			<main className="relative z-10 container mx-auto px-4 pt-16 pb-8">
+			<main className="relative z-10">
+				{/* Over the tree but behind the text. On phones there's no margin to keep
+				    the petals clear of the text, so they're dimmed to a background accent. */}
+				<SakuraPetals className="z-[1] opacity-30 sm:opacity-100" />
+				<div className="container mx-auto px-4 pt-16 pb-8">
 				{/* Hero + pills wrapper — the sakura tree sits behind this whole
 				    block (title, subtitle, and the three buttons). With room to
 				    spare it stands to the right of the text; on smaller screens it
@@ -136,7 +135,7 @@ export default async function Home() {
 				<Accordion
 					type="single"
 					collapsible
-					className="max-w-3xl mx-auto"
+					className="relative z-10 max-w-3xl mx-auto"
 				>
 					<AccordionItem value="item-1">
 						<AccordionTrigger>how fsrs works</AccordionTrigger>
@@ -247,7 +246,7 @@ export default async function Home() {
 				</Accordion>
 
 				{/* Authentication Section */}
-				<section className="max-w-4xl mx-auto mt-10">
+				<section className="relative z-10 max-w-4xl mx-auto mt-10">
 					<MotionDiv
 						initial={{ opacity: 0, y: 20 }}
 						animate={{ opacity: 1, y: 0 }}
@@ -260,6 +259,7 @@ export default async function Home() {
 						/>
 					</MotionDiv>
 				</section>
+				</div>
 			</main>
 		</div>
 	)
