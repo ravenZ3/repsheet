@@ -1,4 +1,4 @@
-import { bayer, hash, noise } from "./sakuraTree"
+import { bayer, GRASS, hash, noise } from "./sakuraTree"
 
 // What stands around the cherry tree at night: stars, a warm moon, far hills
 // with a torii gate, and stone lanterns. Drawn pixel by pixel like the tree.
@@ -11,6 +11,7 @@ export interface Scene {
 	moon: { x: number; y: number; r: number }
 	gate: { x: number } | null
 	woods: number // how far firs may stand in from the left edge; 0 for none
+	bank: { x: number; w: number } | null // the ground the cherry tree stands on: its left edge and the tree's width
 	lanterns: { x: number; y: number }[] // where the foot stands
 }
 
@@ -173,10 +174,72 @@ export function drawNight(s: Scene): Uint32Array {
 		for (const at of [0.08, 0.24, 0.37, 0.68, 0.84]) fern(Math.round(at * s.woods), s.horizon + 13, 11 + hash(at * 100, 4) * 5)
 	}
 
+	if (s.bank) { // rises out of the lake left of the tree and runs on past the right of the page
+		const { x: left, w: size } = s.bank, line = waterline(s)
+		for (let x = Math.floor(left - size * 0.12); x < s.w; x++) {
+			const along = (x - left) / size
+			const rise = Math.min(1, Math.max(0, (along + 0.12) / 0.3))
+			const high = size * (0.085 * Math.sqrt(rise) + Math.max(0, along - 0.95) * 0.02 + (noise(x / 17, 71) - 0.5) * 0.02 * rise)
+			const top = Math.round(line - high)
+			const lit = 0.5 - Math.abs(along - 0.75) * 0.34 // brightest under the lantern
+			for (let y = top; y < line; y++) {
+				const down = (y - top) / Math.max(1, high)
+				put(x, y, pick(GRASS, Math.max(0, lit + 0.12 - down * 0.5 + (noise(x / 4, y / 1.5) - 0.5) * 0.4), x, y))
+			}
+			if (hash(x, 73) > 0.45) for (let k = 1; k < 2 + hash(x, 74) * 3; k++) put(x, top - k, GRASS[lit > 0.35 && k > 1 ? 2 : 1])
+			if (hash(x, 75) > 0.9) { // rocks at the water's edge
+				const r = 2 + Math.floor(hash(x, 76) * 4)
+				for (let i = -r; i <= r; i++) for (let j = 0; j < Math.sqrt(r * r - i * i) * 0.7; j++) put(x + i, line - 1 - j, [0x14121c, 0x2a2733, 0x4b4550][Math.max(0, Math.min(2, Math.floor(0.9 + i / r + j / r + bayer(x + i, j) * 0.7)))])
+			}
+		}
+	}
+
 	for (const { x, y } of s.lanterns) LANTERN.forEach((row, j) => {
 		for (let i = 0; i < row.length; i++) if (STONE[row[i]]) put(x + i - 7, y - LANTERN.length + 1 + j, STONE[row[i]])
 	})
 	return px
+}
+
+// Northern lights: three hanging curtains, bright along a wavy lower hem and
+// fading upward from green to violet. Index 0 of each ramp is left see-through.
+const GREEN = [0, 0x071a18, 0x0c332c, 0x175844, 0x2b8a63, 0x6fd6a0]
+const VIOLET = [0, 0x0c0d20, 0x171a38, 0x292a56, 0x41407a, 0x5d5c9c]
+const CURTAINS = [
+	{ hem: 0.5, tall: 0.44, power: 0.62, speed: 0.05, seed: 3 },
+	{ hem: 0.64, tall: 0.5, power: 0.95, speed: 0.08, seed: 17 },
+	{ hem: 0.33, tall: 0.3, power: 0.4, speed: 0.06, seed: 41 },
+]
+
+// Fills `out` (w by horizon rows) with 0xRRGGBB, or 0 where there is no light.
+export function aurora(s: Scene, t: number, out: Uint32Array) {
+	const light = new Float32Array(s.horizon), up = new Float32Array(s.horizon)
+	const end = Math.max(s.w * 0.4, s.moon.x - s.moon.r * 2.2) // moonlight drowns it
+	for (let x = 0; x < s.w; x++) {
+		light.fill(0)
+		up.fill(0)
+		const across = x < end ? Math.min(1, (end - x) / (s.w * 0.3)) : 0
+		if (across) for (const { hem, tall, power, speed, seed } of CURTAINS) {
+			const fold = noise(x / 70 + seed + t * speed, 2.5) * 46 + noise(x / 23 - t * speed * 1.6, seed) * 13
+			const foot = s.horizon * hem + fold - 30
+			const rays = 0.35 + 0.65 * noise((x + fold * 1.4) / 3.2, seed + t * 0.35)
+			const swell = Math.max(0, noise(x / 95 - t * speed, seed + 60) * 1.9 - 0.42) // gaps along the curtain
+			const high = s.horizon * tall * (0.65 + 0.5 * rays)
+			const strength = power * rays * Math.min(1, swell) * across * (0.88 + 0.12 * Math.sin(t * 0.8 + x / 60))
+			for (let y = Math.max(0, Math.floor(foot - high)); y < Math.min(s.horizon, foot + 4); y++) {
+				const u = (foot - y) / high
+				const v = strength * (u < 0.05 ? Math.max(0, (u + 0.04) / 0.09) : (1 - u) * (1 - u) * 1.05)
+				if (v > light[y]) up[y] = u
+				light[y] += v
+			}
+		}
+		for (let y = 0; y < s.horizon; y++) {
+			let v = light[y]
+			if (v > 0 && inside(s.clear, x, y)) v *= 0.4 + 0.6 * Math.min(1, Math.min(x - s.clear.x, s.clear.x + s.clear.w - x) < 30 ? 1 - Math.min(x - s.clear.x, s.clear.x + s.clear.w - x) / 30 : 0)
+			if (v <= 0) { out[y * s.w + x] = 0; continue }
+			const step = Math.min(5, Math.floor(Math.min(1, v) * 5 + bayer(x, y) * 0.95))
+			out[y * s.w + x] = (up[y] + (bayer(y, x) - 0.5) * 0.3 > 0.5 ? VIOLET : GREEN)[step]
+		}
+	}
 }
 
 export const WATER_ROWS = 130
@@ -205,16 +268,24 @@ export function drawMirror(s: Scene, night: Uint32Array, tree: { px: Uint32Array
 }
 
 // One moment of the moving water, written as canvas pixels (0xAABBGGRR).
-export function ripple(s: Scene, mirror: Uint32Array, t: number, out: Uint32Array) {
+export function ripple(s: Scene, mirror: Uint32Array, sky: Uint32Array, t: number, out: Uint32Array) {
 	const lamps = [{ x: s.moon.x, wide: s.moon.r * 0.8, c: 0xffe6bd, from: 0.1 }, ...s.lanterns.map(({ x }) => ({ x, wide: 5, c: 0xffa858, from: 0 }))]
+	const wave = Float32Array.from({ length: s.w }, (_, x) => x / 19 + t * 0.7)
+	const sin = wave.map(Math.sin), cos = wave.map(Math.cos)
 	for (let j = 0; j < WATER_ROWS; j++) {
 		const near = j / WATER_ROWS // rows further down are closer to the viewer
+		const above = Math.round(waterline(s) - 1 - j / SQUASH) // the sky row seen here
 		const shift = Math.sin(j * 0.9 - t * 1.7) * (0.6 + near * 3.2) + Math.sin(j * 0.31 + t * 0.9) * near * 2.5
+		const sinJ = Math.sin(j) * near * 1.4, cosJ = Math.cos(j) * near * 1.4
+		const long = 5 + near * 9, drift = j * 1.7 + Math.floor(t * 1.4 + hash(j, 5)) * 0.37
+		let dash = 0, next = noise(t * 3 / long, drift), slope = 0
 		for (let x = 0; x < s.w; x++) {
-			const from = Math.max(0, Math.min(s.w - 1, Math.round(x + shift + Math.sin(x / 19 + t * 0.7 + j) * near * 1.4)))
+			const from = Math.max(0, Math.min(s.w - 1, Math.round(x + shift + sin[x] * cosJ + cos[x] * sinJ)))
 			let c = mirror[j * s.w + from]
+			const shine = above >= 0 && above < s.horizon ? sky[above * s.w + from] : 0
+			if (shine) c = (0xff000000 | (c + ((shine >> 1) & 0x7f7f7f))) >>> 0 // both halves are dark, so channels can't overflow
 			// wave crests: short level dashes that drift, brightest under the lights
-			const dash = noise((x + t * 3) / (5 + near * 9), j * 1.7 + Math.floor(t * 1.4 + hash(j, 5)) * 0.37)
+			if (x % 4 === 0) { dash = next; next = noise((x + 4 + t * 3) / long, drift); slope = (next - dash) / 4 } else dash += slope
 			if (j > 0) for (const lamp of lamps) {
 				const off = Math.abs(x - lamp.x) / (lamp.wide * (0.6 + near * 1.3))
 				if (near >= lamp.from && off < 1 && dash > 0.6 + off * 0.25 + (lamp.from ? 0 : near * 0.8)) c = (0xff000000 | lamp.c) >>> 0

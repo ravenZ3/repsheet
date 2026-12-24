@@ -8,7 +8,7 @@ type Limb = { pts: Spot[]; depth: number }
 const BLOOM = [0x4a1444, 0x85215f, 0xb8327a, 0xe8508f, 0xff7fab, 0xffb3c9, 0xfff0ee]
 const BARK = [0x0c0510, 0x241026, 0x4c1f3a, 0x92434c, 0xd9806a]
 // the ground: violet in the shade, coral where the sun reaches it
-const GRASS = [0x25122f, 0x43204a, 0x7d3c52, 0xbf6a5c, 0xf0a07c]
+export const GRASS = [0x25122f, 0x43204a, 0x7d3c52, 0xbf6a5c, 0xf0a07c]
 const B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 export const bayer = (x: number, y: number) => (B[(y & 3) * 4 + (x & 3)] + 0.5) / 16
 export const hash = (x: number, y: number) => { let n = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263)) >>> 0; n = Math.imul(n ^ (n >>> 13), 1274126177) >>> 0; return ((n ^ (n >>> 16)) & 0xffff) / 65536 }

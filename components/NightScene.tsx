@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef } from "react"
-import { drawMirror, drawNight, inside, ripple, WATER_ROWS, waterline, WINDOW, type Scene } from "@/lib/nightScene"
+import { aurora, drawMirror, drawNight, inside, ripple, WATER_ROWS, waterline, WINDOW, type Scene } from "@/lib/nightScene"
 import { bayer, drawTree, hash, TREE_SIZE } from "@/lib/sakuraTree"
 
 const PIXEL = 2 // CSS px per pixel, as for the tree and petals
@@ -25,10 +25,23 @@ export default function NightScene({ className = "" }: { className?: string }) {
 
 		let mirror: Uint32Array = new Uint32Array(0)
 		let water: ImageData | null = null
+		let sky: ImageData | null = null
+		let ticks = 0
+		let glow: Uint32Array = new Uint32Array(0)
 		const treePixels = drawTree()
 
 		const lights = (t: number) => {
 			if (!scene) return
+			if (sky && ticks++ % 3 === 0) { // the northern lights move slowly
+				aurora(scene, t, glow)
+				const out = new Uint32Array(sky.data.buffer)
+				for (let i = 0; i < out.length; i++) { // the lights show only through empty sky
+					if (night[i]) glow[i] = 0
+					const c = night[i] || (glow[i] ? 0xff000000 | glow[i] : 0)
+					out[i] = ((c & 0xff00ff00) | ((c >> 16) & 255) | ((c & 255) << 16)) >>> 0
+				}
+			}
+			if (sky) ctx.putImageData(sky, 0, 0)
 			for (const [n, { x, y }] of scene.lanterns.entries()) {
 				const flame = 0.8 + 0.12 * Math.sin(t * 7.3 + n * 2) + 0.08 * Math.sin(t * 17.1 + n)
 				const cx = x, cy = y + WINDOW.y + 2, size = GLOW * 2 + 1
@@ -51,14 +64,13 @@ export default function NightScene({ className = "" }: { className?: string }) {
 				ctx.putImageData(patch, cx - GLOW, cy - GLOW)
 			}
 			if (water) { // after the lanterns, whose light must not spill over the lake
-				ripple(scene, mirror, t, new Uint32Array(water.data.buffer))
+				ripple(scene, mirror, glow, t, new Uint32Array(water.data.buffer))
 				ctx.putImageData(water, 0, waterline(scene))
 			}
 			for (let i = 0; i < 26; i++) { // a few stars twinkle
 				const x = Math.floor(hash(i, 91) * scene.w), y = Math.floor(hash(i, 92) * scene.horizon * 0.62)
 				if (night[y * scene.w + x] || inside(scene.clear, x, y)) continue
 				const v = 0.5 + 0.5 * Math.sin(t * (0.8 + hash(i, 93)) + i * 2.4)
-				ctx.clearRect(x - 1, y - 1, 3, 3)
 				ctx.fillStyle = v > 0.6 ? "#efe6f2" : v > 0.25 ? "#8d839c" : "#3a3548"
 				ctx.fillRect(x, y, 1, 1)
 				if (v > 0.9 && i % 4 === 0) {
@@ -84,10 +96,13 @@ export default function NightScene({ className = "" }: { className?: string }) {
 			const moon = roomy ? { x: Math.min(at(0.8, 0).x, w - 40), y: at(0, 0.13).y, r: 34 } : { x: w - 28, y: 27, r: 15 }
 			const text = canvas.parentElement!.querySelector("h1")!.parentElement!.getBoundingClientRect()
 			const clear = { x: Math.round(w / 2 - 112), y: Math.round((text.top - box.top) / PIXEL) - 2, w: 224, h: Math.round(text.height / PIXEL) + 14 }
-			scene = { w, h, horizon, clear, gate, woods: roomy ? Math.round(margin - 4) : 0, moon, lanterns: roomy ? [at(0.8, 0.9)] : [] }
+			scene = { w, h, horizon, clear, gate, woods: roomy ? Math.round(margin - 4) : 0, moon, bank: { x: at(0.08, 0).x, w: Math.round((tree.width * 0.86) / PIXEL) }, lanterns: roomy ? [at(0.8, 0.9)] : [] }
 			night = drawNight(scene)
 			mirror = drawMirror(scene, night, { px: treePixels, size: TREE_SIZE, ...at(0, 0), scale: tree.width / TREE_SIZE / PIXEL })
 			water = ctx.createImageData(w, WATER_ROWS)
+			sky = ctx.createImageData(w, horizon)
+			glow = new Uint32Array(w * horizon)
+			ticks = 0
 			const image = ctx.createImageData(w, h)
 			const out = new Uint32Array(image.data.buffer)
 			night.forEach((c, i) => { out[i] = ((c & 0xff00ff00) | ((c >> 16) & 255) | ((c & 255) << 16)) >>> 0 })
