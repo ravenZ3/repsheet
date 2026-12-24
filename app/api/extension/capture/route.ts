@@ -9,6 +9,7 @@ import { getCatalog } from "@/lib/patterns";
 import { findPatternsForProblem } from "@/lib/patterns/match";
 import { errorResponse } from "@/lib/apiError";
 import { topicTags } from "@/lib/tags";
+import { userDay } from "@/lib/userDay";
 
 export async function OPTIONS(req: NextRequest) {
   return preflight(req);
@@ -65,8 +66,9 @@ export async function POST(req: NextRequest) {
     const result = await prisma.$transaction(async (tx) => {
       const user = await tx.user.findUnique({
         where: { id: userId },
-        select: { fsrsTargetRetention: true },
+        select: { fsrsTargetRetention: true, timezone: true },
       });
+      const today = userDay(now, user?.timezone);
 
       // Dedupe the problem by URL scoped to the user — same key the sync uses.
       let problem = await tx.problem.findFirst({
@@ -101,7 +103,7 @@ export async function POST(req: NextRequest) {
         return { deduped: false, problemId: problem.id, nextReviewDate: null };
       }
 
-      const isDue = isNew || isReviewDue(problem, now);
+      const isDue = isNew || isReviewDue(problem, today.dueBy);
       if (!isDue) {
         return { deduped: true, problemId: problem.id, nextReviewDate: problem.nextReviewDate };
       }
@@ -110,7 +112,8 @@ export async function POST(req: NextRequest) {
         problem,
         data.rating,
         user?.fsrsTargetRetention ?? undefined,
-        now
+        now,
+        today.end
       );
 
       // Optimistic guard: only the writer that still sees the reviewCount we

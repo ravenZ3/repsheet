@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/authOptions";
 import { parseFocusTags, formatFocusTag, isValidFocusTag } from "@/lib/focusTags";
 import { reportError } from "@/lib/apiError";
+import { isTimeZone } from "@/lib/userDay";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -36,7 +37,7 @@ export async function PATCH(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const { dailyReviewLimit, leetcodeUsername, codeforcesHandle, fsrsTargetRetention, showPatterns, focusTags, activeFocus } = body;
+    const { dailyReviewLimit, leetcodeUsername, codeforcesHandle, fsrsTargetRetention, showPatterns, focusTags, activeFocus, timezone } = body;
 
     const updateData: Record<string, unknown> = {};
     // Active focus mirror for the extension: a well-formed kind:value tag sets
@@ -47,6 +48,12 @@ export async function PATCH(request: NextRequest) {
         updateData.activeFocus = null;
     } else if (typeof activeFocus === "string" && isValidFocusTag(activeFocus)) {
         updateData.activeFocus = activeFocus;
+    }
+    if (timezone !== undefined) {
+        if (!isTimeZone(timezone)) {
+            return NextResponse.json({ error: "Unknown timezone" }, { status: 400 });
+        }
+        updateData.timezone = timezone;
     }
     if (Array.isArray(focusTags)) {
         // Keep only well-formed, de-duplicated kind:value entries.

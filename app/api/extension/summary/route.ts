@@ -10,6 +10,7 @@ import { buildPatternFocusLists, byRecallAsc, type ProblemRow, type UnsolvedRow 
 import { errorResponse } from "@/lib/apiError";
 import { buildGlobalQueue, dueCounts } from "@/lib/reviewQueue";
 import { countReviewedToday } from "@/lib/reviewedToday";
+import { userDay } from "@/lib/userDay";
 
 interface ActiveFocusSummary {
   kind: "pattern" | "skill";
@@ -42,7 +43,8 @@ function computeActiveFocus(
   problems: SummaryProblem[],
   activeFocus: string | null | undefined,
   patternProgress: Map<string, PatternProgressLike>,
-  now: Date
+  now: Date,
+  dueBy: Date
 ): ActiveFocusSummary | null {
   const tag = activeFocus ? parseFocusTag(activeFocus) : null;
   if (!tag) return null;
@@ -50,7 +52,7 @@ function computeActiveFocus(
   if (tag.kind === "skill") {
     const agenda: ProblemRow[] = problems
       .filter((p) => p.category.includes(tag.value))
-      .filter((p) => p.nextReviewDate != null && p.nextReviewDate <= now)
+      .filter((p) => p.nextReviewDate != null && p.nextReviewDate <= dueBy)
       .map((p) => ({ name: p.name, url: p.link, recall: computeRecall(p, now) }))
       .sort(byRecallAsc);
     return { kind: "skill", value: tag.value, label: tag.value, count: agenda.length, problems: agenda, unsolved: [] };
@@ -58,7 +60,7 @@ function computeActiveFocus(
 
   // pattern: match the user's problems to the catalog pattern (due + in-progress)
   const matchable: MatchableProblem[] = problems;
-  const view = buildPatternView(getCatalog(), matchable, patternProgress, now).find((v) => v.id === tag.value);
+  const view = buildPatternView(getCatalog(), matchable, patternProgress, dueBy).find((v) => v.id === tag.value);
   if (!view) return null;
   const buckets = splitPatternProblems(view);
 
@@ -89,13 +91,12 @@ export async function GET(req: NextRequest) {
   try {
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { dailyReviewLimit: true, activeFocus: true },
+      select: { dailyReviewLimit: true, activeFocus: true, timezone: true },
     });
     const limit = user?.dailyReviewLimit ?? 20;
 
     const now = new Date();
-    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const todayEnd = new Date(todayStart.getTime() + 24 * 60 * 60 * 1000);
+    const today = userDay(now, user?.timezone);
 
     const [problems, progress] = await Promise.all([
       prisma.problem.findMany({
@@ -111,7 +112,7 @@ export async function GET(req: NextRequest) {
 
     // Same queue as the website (lib/reviewQueue.ts), so the badge count
     // matches the review page instead of counting every past-due problem.
-    const queue = buildGlobalQueue(getCatalog(), problems, progress, now);
+    const queue = buildGlobalQueue(getCatalog(), problems, progress, today.dueBy);
     const byId = new Map(problems.map((p) => [p.id, p]));
     const totalDue = queue.entries.length;
     const dueRows: ProblemRow[] = queue.entries
@@ -119,10 +120,10 @@ export async function GET(req: NextRequest) {
       .filter((p): p is (typeof problems)[number] => p != null)
       .map((p) => ({ name: p.name, url: p.link, recall: computeRecall(p, now) }))
       .sort(byRecallAsc);
-    const reviewedToday = await countReviewedToday(userId, todayStart, todayEnd);
+    const reviewedToday = await countReviewedToday(userId, today.start, today.end);
     const counts = dueCounts(totalDue, reviewedToday, limit);
 
-    const activeFocus = computeActiveFocus(problems, user?.activeFocus, patternProgress, now);
+    const activeFocus = computeActiveFocus(problems, user?.activeFocus, patternProgress, now, today.dueBy);
 
     // Pills mirror the review page: in a focus they describe the focus, not the
     // global queue (review/page.tsx scopes totalDue to the focus and forces

@@ -1,4 +1,6 @@
-import { FSRS, Card, Rating } from "fsrs.js";
+import { FSRS, Card, Rating, State } from "fsrs.js";
+
+const DAY = 24 * 60 * 60 * 1000;
 
 export const MAX_INTERVAL = 365;
 export const DEFAULT_RETENTION = 0.9;
@@ -28,19 +30,29 @@ export interface FsrsUpdate {
  * Runs the FSRS scheduler for a single review and returns the fields to persist.
  * Shared by the web review flow (`app/review/mark`) and the extension capture
  * endpoint so scheduling logic lives in exactly one place.
+ *
+ * fsrs.js has flashcard-style short steps: a new card comes back in 1 to 10
+ * minutes, a forgotten one in 5, and the review after such a step does not
+ * update stability at all. Nobody re-solves a problem minutes later, so there
+ * are no short steps here: every interval comes from FSRS's own stability, and
+ * every review after the first updates it.
+ *
+ * `earliest` is the start of the user's tomorrow. A one-day interval can still
+ * land on the same date when the clocks go back.
  */
 export function scheduleReview(
   problem: FsrsCardState,
   rating: number,
   retention: number = DEFAULT_RETENTION,
-  now: Date = new Date()
+  now: Date = new Date(),
+  earliest: Date = now
 ): FsrsUpdate {
   const fsrs = new FSRS();
   fsrs.p.maximum_interval = MAX_INTERVAL;
   fsrs.p.request_retention = retention ?? DEFAULT_RETENTION;
 
   const card = new Card();
-  card.state = problem.fsrsState ?? 0;
+  card.state = problem.fsrsState ? State.Review : State.New;
   card.due = problem.nextReviewDate ?? now;
   card.last_review = problem.lastReview ?? now;
   card.stability = problem.stability ?? DEFAULT_STABILITY;
@@ -48,6 +60,10 @@ export function scheduleReview(
 
   const schedule = fsrs.repeat(card, now);
   const outcome = schedule[rating as Rating];
+  const shortStep = card.state === State.New || rating === Rating.Again;
+  const due = shortStep
+    ? now.getTime() + fsrs.next_interval(outcome.card.stability) * DAY
+    : outcome.card.due.getTime();
 
   return {
     stability: outcome.card.stability,
@@ -55,7 +71,7 @@ export function scheduleReview(
     fsrsState: outcome.card.state,
     lastRating: rating,
     lastReview: now,
-    nextReviewDate: outcome.card.due,
+    nextReviewDate: new Date(Math.max(due, earliest.getTime())),
   };
 }
 
@@ -76,7 +92,9 @@ export function computeRecall(
 }
 
 /**
- * Whether a review submitted at `now` should advance the FSRS schedule. The very
+ * Whether a review should advance the FSRS schedule. Pass the end of the user's
+ * day (`userDay().dueBy`), the same moment the queue uses: if the two differ,
+ * the queue shows problems whose ratings are then ignored. The very
  * first review of a card (never reviewed → `lastReview` is null) is always
  * accepted, whatever its nextReviewDate says — a just-imported solve carries a
  * nextReviewDate equal to its solve time, which can sit a hair in the future, and
@@ -89,10 +107,10 @@ export function computeRecall(
  */
 export function isReviewDue(
   problem: Pick<FsrsCardState, "nextReviewDate" | "lastReview">,
-  now: Date = new Date()
+  dueBy: Date = new Date()
 ): boolean {
   if (!problem.lastReview) return true;
-  return !problem.nextReviewDate || problem.nextReviewDate <= now;
+  return !problem.nextReviewDate || problem.nextReviewDate <= dueBy;
 }
 
 /** Valid FSRS ratings: 1=Again, 2=Hard, 3=Good, 4=Easy. Must be an integer —
