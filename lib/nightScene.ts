@@ -16,9 +16,9 @@ export interface Scene {
 
 const MOON = [0x8d5a68, 0xc98a84, 0xeeb99c, 0xffdcb4, 0xfff1d4]
 const HILLS = [
-	{ lift: 62, body: 0x0b0914, rim: 0x1c1529 },
-	{ lift: 36, body: 0x100b1a, rim: 0x2b1c38 },
-	{ lift: 16, body: 0x150d1f, rim: 0x452a47 },
+	{ lift: 62, body: 0x080b14, rim: 0x162033 },
+	{ lift: 36, body: 0x0b101b, rim: 0x202e45 },
+	{ lift: 16, body: 0x0e1521, rim: 0x324559 },
 ]
 
 const FIRS = [ // far to near: shade, needles, moonlit needles, rim
@@ -83,7 +83,7 @@ export function drawNight(s: Scene): Uint32Array {
 			put(x, y, pick(MOON, v, x, y))
 		} else {
 			const glow = 0.5 * Math.pow(Math.max(0, 1 - (d - 1) / 1.4), 1.8)
-			if (glow > bayer(x, y)) put(x, y, d < 1.35 ? 0x3a1f30 : 0x211422)
+			if (glow > bayer(x, y)) put(x, y, d < 1.35 ? 0x3a2d22 : 0x1e1a1c)
 		}
 	}
 
@@ -177,4 +177,52 @@ export function drawNight(s: Scene): Uint32Array {
 		for (let i = 0; i < row.length; i++) if (STONE[row[i]]) put(x + i - 7, y - LANTERN.length + 1 + j, STONE[row[i]])
 	})
 	return px
+}
+
+export const WATER_ROWS = 130
+const SQUASH = 0.52 // a low view of water shortens what it mirrors, so the moon still fits
+const WATER = [0x03060b, 0x060f19, 0x0a1a28, 0x12293a]
+
+export const waterline = (s: Scene) => s.horizon + 8
+
+// The still lake: the scene upside down, dimmed and tinted. `tree` is the cherry
+// tree's own picture, which is not part of `night`, and where it stands.
+export function drawMirror(s: Scene, night: Uint32Array, tree: { px: Uint32Array; size: number; x: number; y: number; scale: number }): Uint32Array {
+	const out = new Uint32Array(s.w * WATER_ROWS)
+	const line = waterline(s)
+	for (let j = 0; j < WATER_ROWS; j++) for (let x = 0; x < s.w; x++) {
+		const y = Math.round(line - 1 - j / SQUASH)
+		const v = 0.75 * (1 - j / WATER_ROWS) + (noise(x / 26, j / 3) - 0.5) * 0.45
+		const base = WATER[Math.max(0, Math.min(3, Math.floor(Math.max(0, v) * 3 + bayer(x, j))))]
+		const tx = Math.floor((x - tree.x) / tree.scale), ty = Math.floor((y - tree.y) / tree.scale)
+		const inTree = tx >= 0 && ty >= 0 && tx < tree.size && ty < tree.size ? tree.px[ty * tree.size + tx] : 0
+		const c = inTree >>> 24 ? inTree : y >= 0 ? night[y * s.w + x] : 0
+		const keep = c ? 0.5 * (1 - 0.45 * (j / WATER_ROWS)) : 0
+		const mix = (shift: number) => Math.min(255, Math.round(((c >> shift) & 255) * keep + ((base >> shift) & 255) * (1 - keep * 0.5)))
+		out[j * s.w + x] = ((0xff << 24) | (mix(16) << 16) | (mix(8) << 8) | mix(0)) >>> 0
+	}
+	return out
+}
+
+// One moment of the moving water, written as canvas pixels (0xAABBGGRR).
+export function ripple(s: Scene, mirror: Uint32Array, t: number, out: Uint32Array) {
+	const lamps = [{ x: s.moon.x, wide: s.moon.r * 0.8, c: 0xffe6bd, from: 0.1 }, ...s.lanterns.map(({ x }) => ({ x, wide: 5, c: 0xffa858, from: 0 }))]
+	for (let j = 0; j < WATER_ROWS; j++) {
+		const near = j / WATER_ROWS // rows further down are closer to the viewer
+		const shift = Math.sin(j * 0.9 - t * 1.7) * (0.6 + near * 3.2) + Math.sin(j * 0.31 + t * 0.9) * near * 2.5
+		for (let x = 0; x < s.w; x++) {
+			const from = Math.max(0, Math.min(s.w - 1, Math.round(x + shift + Math.sin(x / 19 + t * 0.7 + j) * near * 1.4)))
+			let c = mirror[j * s.w + from]
+			// wave crests: short level dashes that drift, brightest under the lights
+			const dash = noise((x + t * 3) / (5 + near * 9), j * 1.7 + Math.floor(t * 1.4 + hash(j, 5)) * 0.37)
+			if (j > 0) for (const lamp of lamps) {
+				const off = Math.abs(x - lamp.x) / (lamp.wide * (0.6 + near * 1.3))
+				if (near >= lamp.from && off < 1 && dash > 0.6 + off * 0.25 + (lamp.from ? 0 : near * 0.8)) c = (0xff000000 | lamp.c) >>> 0
+			}
+			if (dash > 0.86 && c !== 0) c = (c & 0xfefefe) / 2 + 0x1c3040 | 0xff000000
+			if (j === 0 && dash > 0.4) c = 0xff2a4152
+			const gone = (near - 0.45) / 0.55 // the lake sinks into the black page
+			out[j * s.w + x] = gone > bayer(x, j) ? 0 : ((c & 0xff00ff00) | ((c >> 16) & 255) | ((c & 255) << 16)) >>> 0
+		}
+	}
 }

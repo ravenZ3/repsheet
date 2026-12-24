@@ -26,6 +26,53 @@
   }
 }
 
+/* Night theme for the landing page and navbar, in the scene's own colours. The
+   four side shadows leave the corners out, which gives stepped pixel corners.
+   Bevels are lit from the upper right, where the moon is. */
+.night-btn,
+.night-btn-dim {
+  --edge: #4d3d2c;
+  --lit: #fff6e0;
+  --shade: #b3946a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  margin: 2px;
+  border: 0;
+  border-radius: 0;
+  background: #ead5ae;
+  color: #1d150d;
+  text-shadow: none;
+  cursor: pointer;
+  box-shadow: inset -2px 2px 0 0 var(--lit), inset 2px -2px 0 0 var(--shade),
+    0 -2px 0 0 var(--edge), 0 2px 0 0 var(--edge), -2px 0 0 0 var(--edge), 2px 0 0 0 var(--edge);
+}
+.night-btn:hover { background: #f7e7c8; color: #1d150d; }
+.night-btn-dim {
+  --edge: #2b3f4a;
+  --lit: #2f4653;
+  --shade: #0a1218;
+  background: #15212a;
+  color: #dbe6ea;
+}
+.night-btn-dim:hover { background: #1e2e39; color: #fff; }
+.night-btn:active,
+.night-btn-dim:active,
+.night-btn-dim[data-pressed="true"] {
+  box-shadow: inset 2px -2px 0 0 var(--lit), inset -2px 2px 0 0 var(--shade),
+    0 -2px 0 0 var(--edge), 0 2px 0 0 var(--edge), -2px 0 0 0 var(--edge), 2px 0 0 0 var(--edge);
+}
+.night-btn:focus-visible,
+.night-btn-dim:focus-visible { outline: 2px solid #ffdcb4; outline-offset: 4px; }
+.night-panel {
+  --edge: #1f2e38;
+  border: 0;
+  border-radius: 0;
+  background: #080c11;
+  box-shadow: 0 -2px 0 0 var(--edge), 0 2px 0 0 var(--edge), -2px 0 0 0 var(--edge), 2px 0 0 0 var(--edge);
+}
+
 /* Sakura bee decoration, hovering at the edge of the landing page. */
 .sakura-bee {
   position: absolute;
