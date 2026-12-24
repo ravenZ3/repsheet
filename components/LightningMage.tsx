@@ -21,14 +21,24 @@ const HEAD_TOP_PX = 65
 const QUOTE_BOTTOM = DISPLAY_SIZE - HEAD_TOP_PX * (DISPLAY_SIZE / FRAME_SIZE) + 4
 
 const QUOTES = [
-	"we will not accept defeat.",
-	"believe in hard work.",
-	"discipline beats motivation.",
-	"every rep counts.",
-	"stay consistent.",
-	"small gains, every day.",
-	"focus. execute. repeat.",
+	"off by one. it's always off by one.",
+	"forgot it? good. that's when it sticks.",
+	"hard today, boring by friday.",
+	"read the constraints. then read them again.",
+	"n is 10^5. put the nested loop down.",
+	"dp is just remembering things. so is this.",
+	"it was two pointers all along.",
+	"wrong answer on test 2. classic.",
+	"rate it honestly. i can tell.",
+	"i cast binary search. half my enemies left.",
+	"the fireflies are running bfs. watch.",
+	"you solved this once. you'll solve it again.",
+	"use long long. trust me.",
+	"i know one spell. i practiced it a lot.",
+	"one more, then we touch grass.",
+	"greedy works. until it doesn't.",
 ]
+const BUBBLE_WIDTH = 210
 
 type Action = keyof typeof SHEETS
 
@@ -40,11 +50,12 @@ export default function LightningMage() {
 	const facingRef = useRef<HTMLDivElement>(null)
 	const [action, setAction] = useState<Action>("idle")
 	const [frame, setFrame] = useState(0)
-	const [quote, setQuote] = useState<string | null>(null)
+	const [quote, setQuote] = useState<{ text: string; shift: number } | null>(null)
 
 	useEffect(() => {
 		let cancelled = false
 		let raf = 0
+		let said = Math.floor(Math.random() * QUOTES.length)
 		let pos = 10 + Math.random() * 15
 
 		const setLeft = (p: number) => {
@@ -52,6 +63,14 @@ export default function LightningMage() {
 		}
 		const setFacing = (dir: 1 | -1) => {
 			if (facingRef.current) facingRef.current.style.transform = `scaleX(${dir})`
+		}
+		// How far the bubble must move sideways to stay inside the row.
+		const bubbleShift = () => {
+			const mage = wrapRef.current
+			const row = mage?.parentElement
+			if (!mage || !row) return 0
+			const middle = mage.offsetLeft + DISPLAY_SIZE / 2, half = BUBBLE_WIDTH / 2
+			return Math.max(half - middle, 0) + Math.min(row.clientWidth - half - middle, 0)
 		}
 		const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -94,8 +113,10 @@ export default function LightningMage() {
 				if (cancelled) break
 
 				if (Math.random() < 0.3) {
-					setQuote(QUOTES[Math.floor(Math.random() * QUOTES.length)])
-					await playAction("idle", 2400 + Math.random() * 1200)
+					// never the same line twice in a row
+					said = (said + 1 + Math.floor(Math.random() * (QUOTES.length - 1))) % QUOTES.length
+					setQuote({ text: QUOTES[said], shift: bubbleShift() })
+					await playAction("idle", 3400 + Math.random() * 1200)
 					setQuote(null)
 					if (cancelled) break
 				}
@@ -129,14 +150,16 @@ export default function LightningMage() {
 	const scale = DISPLAY_SIZE / FRAME_SIZE
 
 	return (
-		<div ref={wrapRef} className="absolute bottom-2 z-10 pointer-events-none" style={{ left: "10%" }}>
+		<div ref={wrapRef} data-mage className={`absolute bottom-2 ${quote ? "z-30" : "z-10"} pointer-events-none`} style={{ left: "10%" }}>
 			{quote && (
-				<div
-					className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded-none border-2 border-black bg-white px-2 py-1 text-[9px] text-black shadow-[2px_2px_0_0_#000]"
-					style={{ bottom: QUOTE_BOTTOM }}
-				>
-					{quote}
-					<div className="absolute top-full left-1/2 -translate-x-1/2 w-2 h-2 bg-white border-r-2 border-b-2 border-black rotate-45 -mt-1" />
+				<div className="absolute left-1/2" style={{ bottom: QUOTE_BOTTOM }}>
+					<div
+						className="w-max -translate-x-1/2 border-2 border-black bg-white px-2.5 py-1.5 text-center text-[12px] leading-snug font-medium text-black shadow-[2px_2px_0_0_#000]"
+						style={{ maxWidth: BUBBLE_WIDTH, marginLeft: quote.shift }}
+					>
+						{quote.text}
+					</div>
+					<div className="absolute top-full left-0 -translate-x-1/2 w-2 h-2 bg-white border-r-2 border-b-2 border-black rotate-45 -mt-[5px]" />
 				</div>
 			)}
 			<div ref={facingRef} style={{ transformOrigin: "50% 100%" }}>

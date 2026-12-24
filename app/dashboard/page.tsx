@@ -6,6 +6,8 @@ import { redirect } from "next/navigation"
 import DashboardCharts from "@/components/DashboardCharts"
 import OnboardingPanel from "@/components/OnboardingPanel"
 import FocusChips from "@/components/FocusChips"
+import Fireflies from "@/components/Fireflies"
+import Foliage from "@/components/Foliage"
 import LightningMage from "@/components/LightningMage"
 import { resolveFocusChips } from "@/lib/focusChips"
 import { buildGlobalQueue, dueCounts } from "@/lib/reviewQueue"
@@ -192,28 +194,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 				</div>
 			)}
 
-			{/* Decorative plant row — CC0 pixel-art sprites (ARoachIFoundOnMyPillow, OpenGameArt).
-			    The clipping box only wraps the (fixed, non-overflowing) plant
-			    images — LightningMage sits outside it so its sprite, which can
-			    poke above the row during a jump, never gets clipped. */}
-			<div className="relative pt-4 pb-2" aria-hidden="true">
-				<div className="flex items-end justify-center gap-1 overflow-x-hidden">
-					{/* Render far more sprites than any viewport needs — centered with
-					   overflow clipped evenly on both sides, so the row always fills
-					   the available width instead of staying a fixed-width cluster. */}
-					{Array.from({ length: 48 }).map((_, i) => (
-						<img
-							key={i}
-							src={PLANT_SPRITES[i % PLANT_SPRITES.length]}
-							alt=""
-							width={24}
-							height={24}
-							style={{ imageRendering: "pixelated" }}
-							className="w-6 h-6 opacity-80"
-						/>
-					))}
-				</div>
+			{/* Undergrowth the mage wanders through. */}
+			<div className="relative pb-2" aria-hidden="true">
+				<Foliage />
 				<LightningMage />
+				<Fireflies />
 			</div>
 
 			{user?.codeforcesHandle && <MissedProblems />}
@@ -222,10 +207,3 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 		</div>
 	)
 }
-
-const PLANT_SPRITES = [
-	"/textures/plants/grass_tall.png",
-	"/textures/plants/fern.png",
-	"/textures/plants/monstera.png",
-	"/textures/plants/grass_tall_flowering.png",
-]
