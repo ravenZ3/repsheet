@@ -57,6 +57,11 @@ export default function ReviewPageContent({
 	const [problems, setProblems] = useState<Problem[]>(initialProblems)
 	const [reviewedCount, setReviewedCount] = useState<number>(initialReviewedToday)
     const [selectedId, setSelectedId] = useState<string | null>(null)
+	// What each problem has given away so far.
+	const [hints, setHints] = useState<Record<string, { topics?: boolean; notes?: boolean }>>({})
+	const reveal = useCallback((id: string, what: "topics" | "notes") => {
+		setHints((h) => ({ ...h, [id]: { ...h[id], [what]: true } }))
+	}, [])
 
     const selectedProblem = useMemo(() => problems.find(p => p.id === selectedId) || null, [problems, selectedId]);
 
@@ -135,11 +140,7 @@ export default function ReviewPageContent({
 						{problems.length > 0 ? (
 							problems.map((problem) => {
 								const meta = queueMeta?.[problem.id]
-								const queueLabel = meta
-									? meta.kind === "pattern"
-										? meta.patternName ?? "?"
-										: "Starred"
-									: undefined
+								const hint = hints[problem.id]
 								return (
 									<ProblemReviewCard
 										key={problem.id}
@@ -148,7 +149,11 @@ export default function ReviewPageContent({
 										isCompressed={!!selectedId}
 										onSelect={() => setSelectedId(selectedId === problem.id ? null : problem.id)}
 										onUpdate={handleProblemUpdate}
-										queueLabel={queueLabel}
+										queueLabel={meta?.kind === "starred" ? "Starred" : undefined}
+										patternName={meta?.patternName}
+										topicsShown={hint?.topics}
+										hinted={Boolean(hint)}
+										onShowTopics={() => reveal(problem.id, "topics")}
 									/>
 								)
 							})
@@ -191,6 +196,8 @@ export default function ReviewPageContent({
 								    problem={selectedProblem}
 								    onClose={() => setSelectedId(null)}
 								    onUpdate={(id, updates) => handleProblemUpdate(id, updates, false)}
+								    notesHidden={!hints[selectedProblem.id]?.notes}
+								    onShowNotes={() => reveal(selectedProblem.id, "notes")}
 							    />
                             </div>
 						</motion.div>
@@ -229,6 +236,8 @@ export default function ReviewPageContent({
 										problem={selectedProblem}
 										onClose={() => setSelectedId(null)}
 										onUpdate={handleNotesUpdate}
+										notesHidden={!hints[selectedProblem.id]?.notes}
+										onShowNotes={() => reveal(selectedProblem.id, "notes")}
 									/>
 								</div>
 							</motion.div>

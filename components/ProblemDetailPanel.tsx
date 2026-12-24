@@ -27,6 +27,9 @@ interface ProblemDetailPanelProps {
     problem: Problem
     onClose: () => void
     onUpdate: (id: string, updates: Partial<Problem>) => void
+    /** Notes usually hold the solution, so the review page keeps them back until asked. */
+    notesHidden?: boolean
+    onShowNotes?: () => void
 }
 
 const MD_CLASSES = {
@@ -82,7 +85,11 @@ function MarkdownContent({ content }: { content: string | null }) {
     )
 }
 
-export default function ProblemDetailPanel({ problem, onClose, onUpdate }: ProblemDetailPanelProps) {
+export default function ProblemDetailPanel({ problem, onClose, onUpdate, notesHidden, onShowNotes }: ProblemDetailPanelProps) {
+    // Saved notes only: someone writing their first note must not lose the editor.
+    const [hadNotes, setHadNotes] = useState({ id: problem.id, any: Boolean(problem.notes || problem.mistakesMade) })
+    if (hadNotes.id !== problem.id) setHadNotes({ id: problem.id, any: Boolean(problem.notes || problem.mistakesMade) })
+    const gated = Boolean(notesHidden) && hadNotes.any
     const [notesMode, setNotesMode] = useState<"view" | "edit">("view")
     const [editNotes, setEditNotes] = useState(problem.notes || "")
     const [editMistakes, setEditMistakes] = useState(problem.mistakesMade || "")
@@ -206,7 +213,7 @@ export default function ProblemDetailPanel({ problem, onClose, onUpdate }: Probl
                         : null}
                 </div>
                 <div className="flex items-center gap-4">
-                    <div className="flex bg-gray-100 dark:bg-white/[0.05] rounded-xl p-1 border border-transparent dark:border-white/[0.05]">
+                    <div className={`${gated ? "hidden" : "flex"} bg-gray-100 dark:bg-white/[0.05] rounded-xl p-1 border border-transparent dark:border-white/[0.05]`}>
                         <button
                             className={`px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded-md transition-all ${notesMode === 'view' ? 'bg-white dark:bg-white/[0.1] text-gray-900 dark:text-white shadow-sm' : 'text-gray-500 dark:text-[#666] hover:text-gray-700 dark:hover:text-white'}`}
                             onClick={() => setNotesMode('view')}
@@ -228,8 +235,16 @@ export default function ProblemDetailPanel({ problem, onClose, onUpdate }: Probl
 
             {/* Scrollable Content Body */}
             <div className="flex-1 overflow-auto p-6 md:p-10 pb-32">
-                {notesMode === "view" ? (
+                {gated || notesMode === "view" ? (
                     <div className="max-w-3xl mx-auto flex flex-col gap-10 min-w-0 overflow-hidden">
+                        {gated ? (
+                            <section className="space-y-3">
+                                <p className="text-[14px] text-gray-600 dark:text-[#aaa] [font-family:var(--font-merriweather)]">
+                                    Your notes are hidden so you can try it from memory first.
+                                </p>
+                                <Button variant="outline" onClick={onShowNotes}>Show my notes</Button>
+                            </section>
+                        ) : (<>
                         <section className="space-y-4">
                             <h3 className="text-[15px] text-gray-400 dark:text-[#555] [font-family:var(--font-merriweather)]">
                                 Documentation
@@ -247,6 +262,7 @@ export default function ProblemDetailPanel({ problem, onClose, onUpdate }: Probl
                                 <MarkdownContent content={editMistakes} />
                             </div>
                         </section>
+                        </>)}
 
                         {problem.stability !== null && problem.lastReview && (
                             <div className="mt-8 pt-10 border-t border-gray-100 dark:border-white/[0.05]">
@@ -321,7 +337,7 @@ export default function ProblemDetailPanel({ problem, onClose, onUpdate }: Probl
             </div>
 
             {/* Sticky Action Footer */}
-            {notesMode === "edit" && (
+            {!gated && notesMode === "edit" && (
                 <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-gray-200 dark:border-white/[0.08] flex justify-end gap-3 bg-white dark:bg-white/[0.02] backdrop-blur-3xl z-20">
                     <Button variant="outline" className="w-[100px] border-gray-200 dark:border-white/[0.1] dark:bg-transparent dark:text-[#888] dark:hover:text-white dark:hover:bg-white/[0.05] h-8 text-[12px]" onClick={() => setNotesMode("view")}>Cancel</Button>
                     <Button onClick={handleSaveNotes} disabled={savingNotes} className="bg-gray-900 text-white hover:bg-black dark:bg-[#fff] dark:text-black dark:hover:bg-white/90 shadow-sm transition-all active:scale-95 min-w-[130px] h-8 text-[12px] font-medium border-0">
