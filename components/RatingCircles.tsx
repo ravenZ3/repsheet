@@ -2,14 +2,15 @@
 
 import { pixelFont } from "@/lib/ui"
 
-// One circle per FSRS rating with its name underneath. Dark-to-light tracks
+// One circle per FSRS rating with its name underneath. The hints describe what
+// happened, not how it felt, because FSRS is only as good as the ratings. Dark-to-light tracks
 // felt difficulty (Again worst, Easy best); circle 1 is light enough, with a
 // faint border, to stay visible on the dark card.
 export const RATING_OPTIONS = [
-	{ value: 1, label: "Again", hint: "Forgot it", bg: "#4a4a4a", text: "#ffffff" },
-	{ value: 2, label: "Hard", hint: "Solved with a struggle", bg: "#737373", text: "#ffffff" },
-	{ value: 3, label: "Good", hint: "Solved after some thought", bg: "#d4d4d4", text: "#1a1a1a" },
-	{ value: 4, label: "Easy", hint: "Solved right away", bg: "#ffffff", text: "#1a1a1a" },
+	{ value: 1, label: "Again", hint: "Couldn't solve it", bg: "#4a4a4a", text: "#ffffff" },
+	{ value: 2, label: "Hard", hint: "Needed a hint or a long struggle", bg: "#737373", text: "#ffffff" },
+	{ value: 3, label: "Good", hint: "Solved it alone", bg: "#d4d4d4", text: "#1a1a1a" },
+	{ value: 4, label: "Easy", hint: "Saw it at once", bg: "#ffffff", text: "#1a1a1a" },
 ] as const
 
 export default function RatingCircles({

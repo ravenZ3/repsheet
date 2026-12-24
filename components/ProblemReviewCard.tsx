@@ -17,11 +17,20 @@ interface ProblemReviewCardProps {
     isCompressed?: boolean
     onSelect?: () => void
     queueLabel?: string
+    /** Hidden with the topics until the user asks: spotting the pattern is half the skill. */
+    patternName?: string
+    topicsShown?: boolean
+    /** Topics or notes were opened before rating, so "hard" is suggested. */
+    hinted?: boolean
+    onShowTopics?: () => void
 }
 
-export default React.memo(function ProblemReviewCard({ problem, onUpdate, isSelected, isCompressed, onSelect, queueLabel }: ProblemReviewCardProps) {
-	const [showOptions, setShowOptions] = useState(false)
-	const [selectedRating, setSelectedRating] = useState<number | null>(null)
+export default React.memo(function ProblemReviewCard({ problem, onUpdate, isSelected, isCompressed, onSelect, queueLabel, patternName, topicsShown, hinted, onShowTopics }: ProblemReviewCardProps) {
+	const [optionsOpen, setShowOptions] = useState(false)
+	const [pickedRating, setSelectedRating] = useState<number | null>(null)
+	const showOptions = optionsOpen || Boolean(hinted)
+	const selectedRating = pickedRating ?? (hinted ? 2 : null)
+	const topics = [...new Set([...(patternName ? [patternName] : []), ...problem.category])]
 	const [submitting, setSubmitting] = useState(false)
 	const [isVisible, setIsVisible] = useState(true)
 	const [isStarred, setIsStarred] = useState(problem.isStarred)
@@ -47,7 +56,8 @@ export default React.memo(function ProblemReviewCard({ problem, onUpdate, isSele
 			if (!response.ok) throw new Error("Failed to mark review.")
 			const updatedProblem = await response.json()
 			toast.success(`"${problem.name}" reviewed`, {
-				description: describeNextReview(updatedProblem?.nextReviewDate) ?? undefined,
+				// Now that they have tried it, name the pattern.
+				description: [patternName ?? problem.category.slice(0, 3).join(", "), describeNextReview(updatedProblem?.nextReviewDate)].filter(Boolean).join(". ") || undefined,
 			})
 			setIsVisible(false)
 			onUpdate?.(problem.id, updatedProblem, true)
@@ -56,7 +66,7 @@ export default React.memo(function ProblemReviewCard({ problem, onUpdate, isSele
 		} finally {
 			setSubmitting(false)
 		}
-	}, [problem.id, problem.name, selectedRating, onUpdate])
+	}, [problem.id, problem.name, problem.category, patternName, selectedRating, onUpdate])
 
 	const retrievability = useMemo(() => {
 		if (!problem.lastReview || !problem.stability) return null
@@ -133,9 +143,9 @@ export default React.memo(function ProblemReviewCard({ problem, onUpdate, isSele
 								</span>
 							</div>
 
-                            {!isCompressed && problem.category.length > 0 && (
-                                <div className="hidden sm:flex flex-wrap gap-1.5">
-                                    {problem.category.map((cat) => (
+                            {topicsShown && topics.length > 0 && (
+                                <div className="flex flex-wrap gap-1.5">
+                                    {topics.map((cat) => (
                                         <span key={cat} className="text-[10px] font-medium px-2 py-0.5 rounded-full border border-gray-200 dark:border-white/[0.08] text-gray-500 dark:text-[#888] bg-gray-50 dark:bg-white/[0.03] whitespace-nowrap">
                                             {cat}
                                         </span>
@@ -161,6 +171,12 @@ export default React.memo(function ProblemReviewCard({ problem, onUpdate, isSele
                                         <span>{retrievability}% Mem</span>
                                     </div>
                                 )}
+
+								{!topicsShown && topics.length > 0 && (
+									<button type="button" onClick={onShowTopics} title="Shows the topics and suggests rating it hard" className="underline underline-offset-2 decoration-dotted hover:text-gray-900 dark:hover:text-white transition-colors">
+										Hint
+									</button>
+								)}
 
 								{/* Left side aligned Badges for mobile, or if compressed */}
 								<div className={`${!isCompressed ? 'md:hidden' : ''} flex items-center gap-2`}>
