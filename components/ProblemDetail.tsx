@@ -323,7 +323,7 @@ export default function ProblemDetail({ problem, onUpdate, onClose }: ProblemDet
     }
 
     const fsrsItems = getFsrsContext()
-    const isDue = !problem.nextReviewDate || new Date(problem.nextReviewDate).getTime() <= now
+    const isDue = !problem.nextReviewDate || calendarDaysFrom(problem.nextReviewDate, now) <= 0
 
     const submitReview = async () => {
         if (!rating) return

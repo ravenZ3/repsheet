@@ -119,8 +119,12 @@ describe("dueCounts", () => {
   it("caps due today at the limit and puts the rest in the backlog", () => {
     expect(dueCounts(3002, 0, 20)).toEqual({ totalDue: 3002, dueToday: 20, backlog: 2982 })
   })
-  it("subtracts reviews already done today", () => {
-    expect(dueCounts(30, 5, 20)).toEqual({ totalDue: 30, dueToday: 15, backlog: 10 })
+  it("uses up the limit with reviews already done today", () => {
+    expect(dueCounts(30, 5, 20)).toEqual({ totalDue: 30, dueToday: 15, backlog: 15 })
+    expect(dueCounts(30, 25, 20)).toEqual({ totalDue: 30, dueToday: 0, backlog: 30 })
+  })
+  it("still counts what is left when everything fits in the limit", () => {
+    expect(dueCounts(5, 5, 20)).toEqual({ totalDue: 5, dueToday: 5, backlog: 0 })
   })
   it("treats a zero limit as unlimited", () => {
     expect(dueCounts(7, 0, 0)).toEqual({ totalDue: 7, dueToday: 7, backlog: 0 })

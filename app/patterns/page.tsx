@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/authOptions"
 import prisma from "@/lib/prisma"
 import { getCatalog } from "@/lib/patterns"
 import { buildPatternView } from "@/lib/patterns/match"
+import { userDay } from "@/lib/userDay"
 import PatternsClient from "./PatternsClient"
 
 export default async function PatternsPage() {
@@ -12,7 +13,7 @@ export default async function PatternsPage() {
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { showPatterns: true },
+    select: { showPatterns: true, timezone: true },
   })
   if (!user?.showPatterns) redirect("/dashboard")
 
@@ -25,6 +26,6 @@ export default async function PatternsPage() {
   ])
   const progressMap = new Map(progress.map((p) => [p.patternId, { nextReviewDate: p.nextReviewDate, lastRating: p.lastRating }]))
 
-  const patterns = buildPatternView(getCatalog(), problems, progressMap, new Date())
+  const patterns = buildPatternView(getCatalog(), problems, progressMap, userDay(new Date(), user.timezone).dueBy)
   return <PatternsClient patterns={patterns} />
 }

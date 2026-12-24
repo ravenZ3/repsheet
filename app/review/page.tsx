@@ -1,9 +1,9 @@
 import prisma from '@/lib/prisma';
 import { Problem } from '@prisma/client';
-import { startOfDay, endOfDay } from 'date-fns';
 import ReviewPageContent, { type PracticeSuggestion, type QueueMeta } from '@/components/ReviewPageContent';
 import FocusChips from '@/components/FocusChips';
 import ActiveFocusSync from '@/components/ActiveFocusSync';
+import TimezoneSync from '@/components/TimezoneSync';
 // Import authentication tools
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/authOptions';
@@ -14,10 +14,9 @@ import { resolveFocusChips, type FocusChip } from '@/lib/focusChips';
 import { reportError } from "@/lib/apiError";
 import { buildGlobalQueue } from '@/lib/reviewQueue';
 import { countReviewedToday } from '@/lib/reviewedToday';
+import { userDay } from '@/lib/userDay';
 
 export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ topic?: string, state?: string, pattern?: string }> }) {
-  const today = new Date();
-
   const resolvedParams = await searchParams;
   const topicFilter = resolvedParams.topic;
   const stateFilter = resolvedParams.state;
@@ -35,6 +34,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   let reviewedToday = 0;
   let totalDue = 0;
   let limit = 20;
+  let timezone: string | null = null;
   let error: string | null = null;
   let focusTitle: string | undefined;
   let suggestions: PracticeSuggestion[] = [];
@@ -44,12 +44,14 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   try {
     const user = await prisma.user.findUnique({
       where: { id: session.user.id },
-      select: { dailyReviewLimit: true, focusTags: true },
+      select: { dailyReviewLimit: true, focusTags: true, timezone: true },
     });
     limit = user?.dailyReviewLimit || 20;
+    timezone = user?.timezone ?? null;
+    const { start, end, dueBy } = userDay(new Date(), timezone);
     focusChips = resolveFocusChips(user?.focusTags ?? []);
 
-    reviewedToday = await countReviewedToday(session.user.id, startOfDay(today), endOfDay(today));
+    reviewedToday = await countReviewedToday(session.user.id, start, end);
 
     if (patternFilter) {
       // --- Pattern focused practice ---
@@ -67,7 +69,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
         lastRating: p.lastRating,
         isStarred: p.isStarred,
       }));
-      const view = buildPatternView(getCatalog(), matchable, progressMap, today).find((v) => v.id === patternFilter);
+      const view = buildPatternView(getCatalog(), matchable, progressMap, dueBy).find((v) => v.id === patternFilter);
       if (view) {
         focusTitle = view.name;
         // Agenda is due-only: a problem rated today is scheduled into the future
@@ -89,14 +91,14 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
       totalDue = await prisma.problem.count({
         where: {
           userId: session.user.id,
-          ...(stateFilter === 'relearning' ? { fsrsState: 3 } : { category: { has: topicFilter }, nextReviewDate: { lte: today } }),
+          ...(stateFilter === 'relearning' ? { fsrsState: 3 } : { category: { has: topicFilter }, nextReviewDate: { lte: dueBy } }),
         },
       });
 
       problems = await prisma.problem.findMany({
         where: {
           userId: session.user.id,
-          ...(stateFilter === 'relearning' ? { fsrsState: 3 } : { category: { has: topicFilter }, nextReviewDate: { lte: today } }),
+          ...(stateFilter === 'relearning' ? { fsrsState: 3 } : { category: { has: topicFilter }, nextReviewDate: { lte: dueBy } }),
         },
         orderBy: { lastReview: 'asc' },
         take: 50, // Pull up to 50 items for focused practice mode
@@ -114,7 +116,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
         prisma.problem.findMany({ where: { userId: session.user.id } }),
       ]);
 
-      const queue = buildGlobalQueue(getCatalog(), allProblems, progressRows, today);
+      const queue = buildGlobalQueue(getCatalog(), allProblems, progressRows, dueBy);
       totalDue = queue.entries.length;
       suggestions = queue.suggestions;
 
@@ -131,8 +133,8 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
     error = `Failed to load your reviews (ref ${ref})`;
   }
 
-  const cappedDue = Math.min(totalDue, limit > 0 ? limit : totalDue);
-  const backlog = patternFilter ? 0 : Math.max(0, totalDue - cappedDue);
+  // Whatever is due but not on the page, so the two numbers always add up.
+  const backlog = Math.max(0, totalDue - problems.length);
 
   const showChips = !topicFilter && !patternFilter && stateFilter !== 'relearning' && focusChips.length > 0;
 
@@ -157,6 +159,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <ActiveFocusSync activeFocus={activeFocus} />
+      {!error && <TimezoneSync saved={timezone} />}
       {showChips && (
         <div className="container mx-auto px-4 md:px-6 max-w-6xl pt-4">
           <FocusChips chips={focusChips} />

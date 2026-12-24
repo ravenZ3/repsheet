@@ -47,16 +47,17 @@ export interface GlobalQueue {
   suggestions: Suggestion[]
 }
 
-const isDue = (d: Date | null, now: Date) => d != null && d <= now
+const isDue = (d: Date | null, dueBy: Date) => d != null && d <= dueBy
 
+/** `dueBy` is the end of the user's day, so a problem is due any time on its date. */
 export function buildGlobalQueue(
   catalog: Catalog,
   problems: QueueProblem[],
   progressRows: ProgressRow[],
-  now: Date
+  dueBy: Date
 ): GlobalQueue {
   const progress = new Map(progressRows.map((r) => [r.patternId, r]))
-  const views = buildPatternView(catalog, problems, progress, now)
+  const views = buildPatternView(catalog, problems, progress, dueBy)
   const byId = new Map(problems.map((p) => [p.id, p]))
 
   // Every problem that belongs to at least one catalog pattern.
@@ -67,7 +68,7 @@ export function buildGlobalQueue(
   const duePatterns = views
     .filter((v) => v.solved > 0)
     .map((v) => ({ view: v, row: progress.get(v.id) }))
-    .filter(({ row }) => !row || row.nextReviewDate == null || isDue(row.nextReviewDate, now))
+    .filter(({ row }) => !row || row.nextReviewDate == null || isDue(row.nextReviewDate, dueBy))
     .sort((a, b) => {
       const at = a.row?.nextReviewDate?.getTime() ?? Infinity
       const bt = b.row?.nextReviewDate?.getTime() ?? Infinity
@@ -106,13 +107,13 @@ export function buildGlobalQueue(
   // 2. Starred problems on their own schedule.
   const byDate = (a: QueueProblem, b: QueueProblem) =>
     (a.nextReviewDate?.getTime() ?? 0) - (b.nextReviewDate?.getTime() ?? 0)
-  for (const p of problems.filter((p) => p.isStarred && isDue(p.nextReviewDate, now)).sort(byDate)) {
+  for (const p of problems.filter((p) => p.isStarred && isDue(p.nextReviewDate, dueBy)).sort(byDate)) {
     entries.push({ problemId: p.id, kind: "starred" })
   }
 
   // 3. Standalone problems on their own schedule.
   for (const p of problems
-    .filter((p) => !p.isStarred && !matched.has(p.id) && isDue(p.nextReviewDate, now))
+    .filter((p) => !p.isStarred && !matched.has(p.id) && isDue(p.nextReviewDate, dueBy))
     .sort(byDate)) {
     entries.push({ problemId: p.id, kind: "problem" })
   }
@@ -120,14 +121,14 @@ export function buildGlobalQueue(
   return { entries, suggestions }
 }
 
-/** Due-today and backlog numbers for a daily limit, shared by every counter. */
+/**
+ * Due-today and backlog numbers for a daily limit, shared by every counter.
+ * `totalDue` is what is still due now: problems already reviewed today have
+ * left it, so they only use up the limit.
+ */
 export function dueCounts(totalDue: number, reviewedToday: number, limit: number) {
-  const capped = limit > 0 ? Math.min(totalDue, limit) : totalDue
-  return {
-    totalDue,
-    dueToday: Math.max(0, capped - reviewedToday),
-    backlog: Math.max(0, totalDue - capped),
-  }
+  const dueToday = limit > 0 ? Math.min(totalDue, Math.max(0, limit - reviewedToday)) : totalDue
+  return { totalDue, dueToday, backlog: totalDue - dueToday }
 }
 
 /**

@@ -1,3 +1,4 @@
+import { NEW_USER_DAILY_LIMIT } from "@/lib/limits";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
@@ -47,6 +48,7 @@ export async function POST(req: Request) {
         name,
         email,
         password: hashedPassword,
+        dailyReviewLimit: NEW_USER_DAILY_LIMIT,
       },
     });
 

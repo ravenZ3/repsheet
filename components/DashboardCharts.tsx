@@ -6,6 +6,7 @@ import { Trophy } from "pixelarticons/react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Silkscreen } from "next/font/google"
 import { CARD_TITLE } from "@/lib/ui"
+import { shiftDay } from "@/lib/userDay"
 import {
 	BarChart,
 	Bar,
@@ -252,7 +253,8 @@ function CustomTooltip({ active, payload, label }: TooltipProps) {
 	return null
 }
 
-export default function DashboardCharts({ data, progress }: { data: DashboardData; progress: ProgressData }) {
+/** `today` is the user's date as "yyyy-MM-dd", worked out on the server, so both renders draw the same days. */
+export default function DashboardCharts({ data, progress, today }: { data: DashboardData; progress: ProgressData; today: string }) {
 	const ACTIVITY_ITEMS_PER_PAGE = 8
 	const [activityPage, setActivityPage] = useState(1)
 	const [expandedDay, setExpandedDay] = useState<string | null>(null)
@@ -262,19 +264,18 @@ export default function DashboardCharts({ data, progress }: { data: DashboardDat
 
 	const processedActivity = useMemo(() => {
 		if (!data.heatmap) return []
-		const todayStr = new Date().toISOString().split("T")[0]
-		const todayTime = new Date(todayStr + "T00:00:00").getTime()
+		const todayTime = Date.parse(today)
 
 		return data.heatmap
 			.filter((day) => day.count > 0)
 			.map((activity) => {
-				const activityTime = new Date(activity.date + "T00:00:00").getTime()
+				const activityTime = Date.parse(activity.date)
 				const diffDays = Math.floor((todayTime - activityTime) / (1000 * 60 * 60 * 24))
 				const daysAgoText = diffDays === 0 ? "Today" : `${diffDays} days ago`
 				return { ...activity, daysAgoText, timestamp: activityTime }
 			})
 			.sort((a, b) => b.timestamp - a.timestamp)
-	}, [data.heatmap])
+	}, [data.heatmap, today])
 
 	const totalActivityPages = Math.max(1, Math.ceil(processedActivity.length / ACTIVITY_ITEMS_PER_PAGE))
 	const currentActivityWindow = processedActivity.slice(
@@ -292,36 +293,24 @@ export default function DashboardCharts({ data, progress }: { data: DashboardDat
 		return "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.3)] group-hover:shadow-[0_0_12px_rgba(16,185,129,0.7)]"
 	}
 
-	const formatDate = (date: Date) => {
-		return date.toLocaleDateString("en-US", {
+	const formatDate = (day: string) => {
+		return new Date(day).toLocaleDateString("en-US", {
+			timeZone: "UTC",
 			year: "numeric",
 			month: "short",
 			day: "numeric",
 		})
 	}
 
-	const getDateDaysAgo = (days: number) => {
-		const date = new Date()
-		date.setDate(date.getDate() - days)
-		return date
-	}
-
 	const generateHeatmapGrid = () => {
-		const endDate = new Date()
-		const days = 91
-		const startDate = getDateDaysAgo(days - 1)
 		const dayArray = []
-		for (
-			let d = new Date(startDate);
-			d <= endDate;
-			d.setDate(d.getDate() + 1)
-		) {
-			const dateStr = d.toISOString().split("T")[0]
+		for (let ago = 90; ago >= 0; ago--) {
+			const dateStr = shiftDay(today, -ago)
 			const heatmapData = data.heatmap.find(
 				(item) => item.date === dateStr
 			)
 			dayArray.push({
-				date: new Date(d),
+				date: dateStr,
 				count: heatmapData?.count || 0,
 				reviewCount: heatmapData?.reviewCount || 0,
 			})
@@ -355,10 +344,10 @@ export default function DashboardCharts({ data, progress }: { data: DashboardDat
 		})
 		const trendResult = []
 		for (let i = 29; i >= 0; i--) {
-			const date = getDateDaysAgo(i)
-			const dateStr = date.toISOString().split("T")[0]
+			const dateStr = shiftDay(today, -i)
 			trendResult.push({
-				date: date.toLocaleDateString("en-US", {
+				date: new Date(dateStr).toLocaleDateString("en-US", {
+					timeZone: "UTC",
 					month: "short",
 					day: "numeric",
 				}),

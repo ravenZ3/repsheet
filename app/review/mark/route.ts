@@ -7,6 +7,7 @@ import { authOptions } from '@/lib/authOptions';
 import { getCatalog } from '@/lib/patterns';
 import { findPatternsForProblem } from '@/lib/patterns/match';
 import { errorResponse } from "@/lib/apiError";
+import { userDay } from "@/lib/userDay";
 
 const EMPTY_CARD: FsrsCardState = { stability: null, fsrsDifficulty: null, fsrsState: 0, nextReviewDate: null, lastReview: null };
 
@@ -47,7 +48,7 @@ export async function POST(req: NextRequest) {
       }),
       prisma.user.findUnique({
         where: { id: session.user.id },
-        select: { fsrsTargetRetention: true },
+        select: { fsrsTargetRetention: true, timezone: true },
       }),
     ]);
 
@@ -57,6 +58,7 @@ export async function POST(req: NextRequest) {
 
     // --- Shared FSRS scheduling (see lib/fsrs.ts) ---
     const now = new Date();
+    const today = userDay(now, userSettings?.timezone);
     const retention = userSettings?.fsrsTargetRetention ?? undefined;
 
     // Starred problems keep individual FSRS tracking (the explicit "drill this
@@ -74,14 +76,14 @@ export async function POST(req: NextRequest) {
       // schedule for a genuinely-due (or never-scheduled) review; anything else is
       // a no-op. Done in a transaction with an optimistic guard on reviewCount so
       // two concurrent clicks can't both schedule. Mirrors the capture endpoint.
-      if (!isReviewDue(problem, now)) {
+      if (!isReviewDue(problem, today.dueBy)) {
         return NextResponse.json(
           { success: true, deduped: true, target: 'problem', nextReviewDate: problem.nextReviewDate },
           { status: 200 }
         );
       }
 
-      const fsrsUpdate = scheduleReview(problem, rating, retention, now);
+      const fsrsUpdate = scheduleReview(problem, rating, retention, now, today.end);
 
       const deduped = await prisma.$transaction(async (tx) => {
         // Optimistic guard: only the writer that still sees the reviewCount we read
@@ -132,9 +134,9 @@ export async function POST(req: NextRequest) {
           select: { stability: true, fsrsDifficulty: true, fsrsState: true, reviewCount: true, nextReviewDate: true, lastRating: true, lastReview: true },
         });
         const cardState: FsrsCardState = existing ?? EMPTY_CARD;
-        if (!isReviewDue(cardState, now)) continue;
+        if (!isReviewDue(cardState, today.dueBy)) continue;
 
-        const fsrsUpdate = scheduleReview(cardState, rating, retention, now);
+        const fsrsUpdate = scheduleReview(cardState, rating, retention, now, today.end);
 
         if (!existing) {
           try {

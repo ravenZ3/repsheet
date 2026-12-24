@@ -4,12 +4,18 @@ import GitHubProvider from "next-auth/providers/github"
 import GoogleProvider from "next-auth/providers/google"
 import CredentialsProvider from "next-auth/providers/credentials"
 import { type NextAuthOptions } from "next-auth"
+import type { AdapterUser } from "next-auth/adapters"
 import bcrypt from "bcryptjs"
 import { limit } from "@/lib/rateLimit"
 import { env } from "@/lib/env"
+import { NEW_USER_DAILY_LIMIT } from "@/lib/limits"
 
 export const authOptions: NextAuthOptions = {
-  adapter: PrismaAdapter(prisma),
+  adapter: {
+    ...PrismaAdapter(prisma),
+    createUser: (data: Omit<AdapterUser, "id">) =>
+      prisma.user.create({ data: { ...data, dailyReviewLimit: NEW_USER_DAILY_LIMIT } }) as Promise<AdapterUser>,
+  },
   providers: [
     GitHubProvider({
       clientId: env().GITHUB_ID,

@@ -41,7 +41,11 @@ model User {
   emailVerified    DateTime?
   image            String?
   password         String?
+  // New accounts get NEW_USER_DAILY_LIMIT (lib/limits.ts). This default only
+  // covers old rows with no stored value, so their limit does not change.
   dailyReviewLimit Int       @default(20)
+  // IANA name reported by the browser, e.g. "Asia/Kolkata". Null means UTC.
+  timezone         String?
   leetcodeUsername String?
   leetcodeLastSyncDate DateTime?
   // Total distinct problems solved on LeetCode at last sync. The public API

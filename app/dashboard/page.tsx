@@ -1,6 +1,5 @@
 import { Prisma } from "@prisma/client"
 import prisma from "@/lib/prisma"
-import { format } from "date-fns"
 import { getServerSession } from "next-auth/next"
 import { authOptions } from "@/lib/authOptions"
 import { redirect } from "next/navigation"
@@ -12,6 +11,8 @@ import { resolveFocusChips } from "@/lib/focusChips"
 import { buildGlobalQueue, dueCounts } from "@/lib/reviewQueue"
 import { getCatalog } from "@/lib/patterns"
 import { countReviewedToday } from "@/lib/reviewedToday";
+import { dayKeyIn, userDay } from "@/lib/userDay"
+import TimezoneSync from "@/components/TimezoneSync"
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ platform?: string }> }) {
 	const session = await getServerSession(authOptions)
@@ -33,16 +34,15 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     }
 
 	const now = new Date();
-	const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-	const todayEnd = new Date(todayStart.getTime() + 24 * 60 * 60 * 1000);
-	const thresholdTime = todayStart.getTime() - 91 * 24 * 60 * 60 * 1000;
+	// A little more than the calendar's 91 days, whatever the timezone.
+	const thresholdTime = now.getTime() - 93 * 24 * 60 * 60 * 1000;
 	const thresholdDate = new Date(thresholdTime);
 
 	// Independent reads — fetch in parallel.
 	const [user, problems, reviews, patternProgress] = await Promise.all([
 		prisma.user.findUnique({
 			where: { id: session.user.id },
-			select: { dailyReviewLimit: true, focusTags: true },
+			select: { dailyReviewLimit: true, focusTags: true, timezone: true },
 		}),
 		prisma.problem.findMany({
 			where: baseWhere,
@@ -61,12 +61,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 		}),
 	])
 	const limit = user?.dailyReviewLimit || 20;
+	const today = userDay(now, user?.timezone);
+	const dayKey = dayKeyIn(user?.timezone);
 	const focusChips = resolveFocusChips(user?.focusTags ?? []);
 
 	// Due counts come from the same queue the review page shows (see
 	// lib/reviewQueue.ts), so the dashboard can never disagree with it.
-	const totalDue = buildGlobalQueue(getCatalog(), problems, patternProgress, now).entries.length;
-	const reviewedToday = await countReviewedToday(session.user.id, todayStart, todayEnd);
+	const totalDue = buildGlobalQueue(getCatalog(), problems, patternProgress, today.dueBy).entries.length;
+	const reviewedToday = await countReviewedToday(session.user.id, today.start, today.end);
 	let relearningCount = 0;
 
 	for (const pp of patternProgress) {
@@ -131,7 +133,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
     const reviewsByDay: Record<string, number> = {}
     for (const r of reviews) {
-        const key = format(new Date(r.date).getTime(), "yyyy-MM-dd")
+        const key = dayKey(r.date)
         reviewsByDay[key] = (reviewsByDay[key] || 0) + 1
     }
 
@@ -141,7 +143,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 		if (!p.dateSolved) return acc
         const solvedTime = new Date(p.dateSolved).getTime();
         if (solvedTime < thresholdTime) return acc
-		const key = format(solvedTime, "yyyy-MM-dd")
+		const key = dayKey(solvedTime)
         if (!acc[key]) acc[key] = { count: 0, problems: [] }
 		acc[key].count += 1
         acc[key].problems.push({ id: p.id, name: p.name, platform: p.platform, difficulty: p.difficulty, platformRating: p.platformRating, link: p.link })
@@ -182,6 +184,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 					Spaced repetition for competitive programming
 				</p>
 			</div>
+			<TimezoneSync saved={user?.timezone ?? null} />
 			{focusChips.length > 0 && (
 				<div className="px-2">
 					<FocusChips chips={focusChips} />
@@ -212,7 +215,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 				<LightningMage />
 			</div>
 
-			<DashboardCharts data={data} progress={progress} />
+			<DashboardCharts data={data} progress={progress} today={today.key} />
 		</div>
 	)
 }
