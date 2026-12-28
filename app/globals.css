@@ -26,74 +26,56 @@
   }
 }
 
-/* Night theme for the landing page and navbar, in the scene's own colours. The
-   four side shadows leave the corners out, which gives stepped pixel corners.
-   Bevels are lit from the upper right, where the moon is. */
-.night-btn,
-.night-btn-dim {
-  --edge: #4d3d2c;
-  --lit: #fff6e0;
-  --shade: #b3946a;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.625rem;
-  margin: 2px;
-  border: 0;
-  border-radius: 0;
-  background: #ead5ae;
-  color: #1d150d;
-  text-shadow: none;
-  cursor: pointer;
-  box-shadow: inset -2px 2px 0 0 var(--lit), inset 2px -2px 0 0 var(--shade),
-    0 -2px 0 0 var(--edge), 0 2px 0 0 var(--edge), -2px 0 0 0 var(--edge), 2px 0 0 0 var(--edge);
-}
-.night-btn:hover { background: #f7e7c8; color: #1d150d; }
-.night-btn-dim {
-  --edge: #2b3f4a;
-  --lit: #2f4653;
-  --shade: #0a1218;
-  background: #15212a;
-  color: #dbe6ea;
-}
-.night-btn-dim:hover { background: #1e2e39; color: #fff; }
-.night-btn:active,
-.night-btn-dim:active,
-.night-btn-dim[data-pressed="true"] {
-  box-shadow: inset 2px -2px 0 0 var(--lit), inset -2px 2px 0 0 var(--shade),
-    0 -2px 0 0 var(--edge), 0 2px 0 0 var(--edge), -2px 0 0 0 var(--edge), 2px 0 0 0 var(--edge);
-}
-.night-btn:focus-visible,
-.night-btn-dim:focus-visible { outline: 2px solid #ffdcb4; outline-offset: 4px; }
-.night-panel {
-  --edge: #1f2e38;
-  border: 0;
-  border-radius: 0;
-  background: #080c11;
-  box-shadow: 0 -2px 0 0 var(--edge), 0 2px 0 0 var(--edge), -2px 0 0 0 var(--edge), 2px 0 0 0 var(--edge);
+/* Buttons: near-black pills with white text. The thin border keeps them visible
+   on the dark page. -dim is for secondary actions and unselected toggles. In a
+   layer so that utilities can adjust them. */
+@layer components {
+  .pill-btn,
+  .pill-btn-dim {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    border: 1px solid #3a3d47;
+    border-radius: 9999px;
+    background: #0f1016;
+    color: #fff;
+    font-family: var(--font-geist-sans), sans-serif;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 150ms, border-color 150ms;
+  }
+  .pill-btn-dim { border-color: #24262e; color: #b9bdc7; }
+  .pill-btn:hover,
+  .pill-btn-dim:hover { background: #1c1e27; border-color: #5a5e6b; color: #fff; }
+  .pill-btn:active,
+  .pill-btn-dim:active,
+  .pill-btn[aria-pressed="true"],
+  .pill-btn-dim[aria-pressed="true"],
+  .pill-btn-dim[data-pressed="true"] { background: #2c303c; border-color: #6b7080; color: #fff; }
+  .pill-btn:focus-visible,
+  .pill-btn-dim:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  .pill-btn:disabled,
+  .pill-btn-dim:disabled { opacity: 0.5; pointer-events: none; }
 }
 
-/* Sakura bee decoration, hovering at the edge of the landing page. */
-.sakura-bee {
-  position: absolute;
-  width: 26px;
-  height: 26px;
-  image-rendering: pixelated;
-  animation: bee-bob 2.6s ease-in-out infinite;
-}
-@keyframes bee-bob {
-  0%,
-  100% {
-    transform: translate(0, 0) scaleX(1);
+/* Frosted glass panel. It needs something behind it to blur: on the landing
+   page that is the tree, the petals and .glass-light. */
+@layer components {
+  .glass-panel {
+    border: 1px solid rgb(255 255 255 / 0.1);
+    border-radius: 16px;
+    background: linear-gradient(145deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.03) 60%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    backdrop-filter: blur(14px) saturate(160%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 12px 32px rgb(0 0 0 / 0.35);
   }
-  45% {
-    transform: translate(10px, -16px) scaleX(1);
-  }
-  50% {
-    transform: translate(10px, -16px) scaleX(-1);
-  }
-  95% {
-    transform: translate(-6px, 8px) scaleX(-1);
+  /* Soft pink and violet light, still, so the glass has colour to pick up. */
+  .glass-light {
+    background:
+      radial-gradient(min(520px, 80vw) 290px at 60% 300px, rgb(214 64 132 / 0.18), transparent),
+      radial-gradient(min(620px, 90vw) 420px at 28% 640px, rgb(112 72 196 / 0.16), transparent),
+      radial-gradient(min(620px, 90vw) 380px at 72% 1000px, rgb(214 64 132 / 0.13), transparent);
   }
 }
 

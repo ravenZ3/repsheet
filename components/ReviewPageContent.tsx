@@ -111,7 +111,7 @@ export default function ReviewPageContent({
 					</span>
 					<button
 						onClick={() => router.push("/review")}
-						className="text-[12px] font-medium px-2.5 py-1 rounded-[6px] border border-gray-200 dark:border-white/[0.1] text-gray-600 dark:text-[#aaa] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
+						className="pill-btn-dim text-[12px] px-3 py-1"
 					>
 						Clear focus
 					</button>

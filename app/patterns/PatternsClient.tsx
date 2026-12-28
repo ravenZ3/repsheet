@@ -9,12 +9,6 @@ import { cn } from "@/lib/utils"
 import PatternsGraph from "@/components/PatternsGraph"
 import WanderingBee from "@/components/WanderingBee"
 
-// Minecraft GUI stone-panel bevel — same treatment as the dashboard's
-// platform toggle: light inset highlight top/left, dark inset shadow
-// bottom/right; the recessed variant flips the bevel to read as pressed in.
-const MC_PANEL = "rounded-none bg-[#8b8b8b] text-white shadow-[inset_2px_2px_0_0_#ffffff66,inset_-2px_-2px_0_0_#00000066,2px_2px_0_0_#000]"
-const MC_PANEL_RECESSED = "rounded-none bg-[#3a3a3a] text-white shadow-[inset_-2px_-2px_0_0_#ffffff33,inset_2px_2px_0_0_#00000080,2px_2px_0_0_#000]"
-
 // Minecraft item-rarity colors: common green, rare blue, epic purple.
 const DIFF_COLOR: Record<string, string> = {
   Easy: "text-[#55ff55]",
@@ -54,18 +48,20 @@ export default function PatternsClient({ patterns }: { patterns: PatternView[] }
         </p>
       </div>
 
-      <div className="mb-6 flex w-fit gap-1">
+      <div className="mb-6 flex w-fit gap-2">
         <button
           type="button"
           onClick={() => setView("list")}
-          className={cn("px-4 py-1.5 text-[13px] font-medium transition-colors", view === "list" ? MC_PANEL_RECESSED : MC_PANEL)}
+          aria-pressed={view === "list"}
+          className="pill-btn-dim px-5 py-1.5 text-[13px]"
         >
           List
         </button>
         <button
           type="button"
           onClick={() => setView("graph")}
-          className={cn("px-4 py-1.5 text-[13px] font-medium transition-colors", view === "graph" ? MC_PANEL_RECESSED : MC_PANEL)}
+          aria-pressed={view === "graph"}
+          className="pill-btn-dim px-5 py-1.5 text-[13px]"
         >
           Graph
         </button>

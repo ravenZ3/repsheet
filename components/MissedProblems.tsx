@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Link as LinkIcon } from "pixelarticons/react"
 import { toast } from "sonner"
-import { BTN_TEXT, CARD_TITLE, MC_BTN_DARK } from "@/lib/ui"
+import { BTN_TEXT, CARD_TITLE } from "@/lib/ui"
 import type { MissedProblem } from "@/lib/missedProblems"
 
 const SHOWN = 3
@@ -26,7 +26,7 @@ export function MissedList({ missed, checking, onCheck }: { missed: MissedProble
 					<h2 className={CARD_TITLE}>Missed in contests</h2>
 					<p className="text-[13px] text-gray-500 dark:text-[#999] mt-0.5">Close to your level. Try one for 40 minutes before reading the editorial.</p>
 				</div>
-				<button type="button" onClick={onCheck} disabled={checking} className={`${MC_BTN_DARK} ${BTN_TEXT} px-3 py-1.5 shrink-0`}>
+				<button type="button" onClick={onCheck} disabled={checking} className={`pill-btn-dim ${BTN_TEXT} px-4 py-1.5 shrink-0`}>
 					{checking ? "Checking..." : "I solved one"}
 				</button>
 			</div>

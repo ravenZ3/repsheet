@@ -44,7 +44,6 @@ function SandTowerBar(props: unknown) {
 // Minecraft GUI stone-panel bevel: light inset highlight top/left, dark
 // inset shadow bottom/right. "Recessed" variant (used for HUD-style readouts)
 // swaps which edges are light/dark so it reads as sunken rather than raised.
-const MC_PANEL = "rounded-none bg-[#8b8b8b] shadow-[inset_2px_2px_0_0_#ffffff66,inset_-2px_-2px_0_0_#00000066,2px_2px_0_0_#000]"
 const MC_PANEL_RECESSED = "rounded-none bg-[#3a3a3a] shadow-[inset_-2px_-2px_0_0_#ffffff33,inset_2px_2px_0_0_#00000080,2px_2px_0_0_#000]"
 
 type ChartData = { name: string; value: number }[]
@@ -370,16 +369,13 @@ export default function DashboardCharts({ data, progress, today }: { data: Dashb
 		<div className="flex flex-col space-y-4">
 			{/* Global Platform Toggles */}
 			<div className="flex justify-start">
-				<div className="inline-flex gap-1 p-1">
+				<div className="inline-flex gap-2 p-1">
 					{['All', 'LeetCode', 'Codeforces'].map((plat) => (
 						<button
 							key={plat}
 							onClick={() => handlePlatformChange(plat)}
-							className={`px-2.5 sm:px-4 py-1.5 text-[12px] font-medium transition-all duration-150 ${
-								currentPlatform === plat
-									? `${MC_PANEL_RECESSED} text-white`
-									: `${MC_PANEL} text-white hover:bg-[#9d9d9d]`
-							}`}
+							aria-pressed={currentPlatform === plat}
+							className="pill-btn-dim px-3.5 sm:px-4 py-1.5 text-[12px]"
 						>
 							{plat === 'All' ? 'All Platforms' : plat}
 						</button>

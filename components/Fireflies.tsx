@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef } from "react"
-import { hash } from "@/lib/sakuraTree"
+import { hash } from "@/lib/dither"
 
 const PIXEL = 2 // CSS px per pixel
 const HEIGHT = 104

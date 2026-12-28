@@ -326,7 +326,6 @@ function EditProblemCard({ problem }: { problem: Problem }) {
             <Button
               type="submit"
               disabled={submitting}
-              className="transition-all duration-200 bg-blue-600 dark:bg-blue-600 text-white hover:bg-blue-500 dark:hover:bg-blue-500"
             >
               {submitting ? (
                 <>

@@ -7,10 +7,6 @@ import type { FocusChip } from '@/lib/focusChips';
 
 const pixelFont = Silkscreen({ weight: ["400", "700"], subsets: ["latin"], variable: "--font-pixel" });
 
-// Matches the "Minecraft panel" look used for the platform toggles and
-// stat tiles elsewhere on the dashboard (DashboardCharts.tsx MC_PANEL).
-const MC_PANEL = "rounded-none bg-[#8b8b8b] shadow-[inset_2px_2px_0_0_#ffffff66,inset_-2px_-2px_0_0_#00000066,2px_2px_0_0_#000]";
-
 // Drags past this many pixels count as a scroll gesture, not a click — lets
 // mouse users drag the row without accidentally following a chip's link.
 const DRAG_CLICK_THRESHOLD = 5;
@@ -99,10 +95,10 @@ export default function FocusChips({ chips }: { chips: FocusChip[] }) {
             key={`${chip.kind}:${chip.label}`}
             href={chip.href}
             draggable={false}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[12px] font-medium text-white transition-colors whitespace-nowrap flex-shrink-0 select-none ${MC_PANEL} hover:bg-[#9d9d9d]`}
+            className="pill-btn-dim gap-1.5 px-3 py-1 text-[12px] whitespace-nowrap flex-shrink-0 select-none"
           >
             <span
-              className={`w-1.5 h-1.5 flex-shrink-0 ${chip.kind === 'pattern' ? 'bg-[#1F8ACB]' : 'bg-[#FFA116]'}`}
+              className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${chip.kind === 'pattern' ? 'bg-[#1F8ACB]' : 'bg-[#FFA116]'}`}
             />
             {chip.label}
           </Link>

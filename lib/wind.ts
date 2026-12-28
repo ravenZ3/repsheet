@@ -1,4 +1,4 @@
-// One wind for the whole landing page, so the tree and the petals move together.
+// The wind that sways the dashboard plants.
 
 const hash = (n: number) => {
 	const v = Math.sin(n * 127.1) * 43758.5453

@@ -21,8 +21,8 @@ const Toaster = ({ ...props }: ToasterProps) => (
         error: "!border-l-[#f87171]",
         warning: "!border-l-[#facc15]",
         info: "!border-l-[#60a5fa]",
-        closeButton: "!rounded-none !bg-[#3a3a3a] !border-black !text-white",
-        actionButton: "!rounded-none !bg-[#8b8b8b] !text-white",
+        closeButton: "!rounded-full !bg-[#0f1016] !border-[#3a3d47] !text-white",
+        actionButton: "!rounded-full !border !border-solid !border-[#3a3d47] !bg-[#0f1016] !px-3 !text-white",
       },
     }}
     {...props}
