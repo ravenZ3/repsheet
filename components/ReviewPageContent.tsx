@@ -4,18 +4,12 @@
 import { useState, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import type { Problem } from "@prisma/client"
-import { Silkscreen } from "next/font/google"
 import ProblemReviewCard from "./ProblemReviewCard"
 import ProblemDetailPanel from "./ProblemDetailPanel"
+import StatTiles from "./StatTiles"
 import SuggestionCard from "./SuggestionCard"
 import { AnimatePresence, motion } from "framer-motion"
 import { useCallback } from "react"
-
-const pixelFont = Silkscreen({ weight: ["400", "700"], subsets: ["latin"] })
-
-// Minecraft GUI stone-panel bevel — same treatment used on the dashboard
-// and patterns page (recessed = sunken HUD-readout look).
-const MC_PANEL_RECESSED = "rounded-none bg-[#3a3a3a] shadow-[inset_-2px_-2px_0_0_#ffffff33,inset_2px_2px_0_0_#00000080,2px_2px_0_0_#000]"
 
 export interface PracticeSuggestion {
 	name: string
@@ -118,18 +112,15 @@ export default function ReviewPageContent({
 				</div>
 			)}
 
-			<div className={`${pixelFont.className} grid grid-cols-3 gap-2 sm:gap-3 mb-5 max-w-sm mx-auto`}>
-				{[
-					{ value: problems.length, label: (topicFocus || focusTitle) ? "In queue" : "Due today", color: "text-white" },
-					{ value: reviewedCount, label: "Reviewed", color: "text-[#55ff55]" },
-					{ value: `+${backlog}`, label: "Backlog", color: backlog > 0 ? "text-[#ff5555]" : "text-white" },
-				].map(({ value, label, color }) => (
-					<div key={label} className={`${MC_PANEL_RECESSED} flex flex-col items-center justify-center min-h-[48px] sm:min-h-[54px] gap-0.5 px-2 py-1.5`}>
-						<p className={`text-[18px] sm:text-[22px] leading-none ${color}`}>{value}</p>
-						<p className="font-sans text-[11px] sm:text-[12px] font-medium text-[#bbb]">{label}</p>
-					</div>
-				))}
-			</div>
+			<StatTiles
+				compact
+				className="mb-5 max-w-sm mx-auto"
+				stats={[
+					{ label: (topicFocus || focusTitle) ? "In queue" : "Due today", value: problems.length },
+					{ label: "Reviewed", value: reviewedCount, tone: "good" },
+					{ label: "Backlog", value: `+${backlog}`, tone: backlog > 0 ? "bad" : undefined },
+				]}
+			/>
 
 			<div className="flex flex-col md:flex-row gap-6 relative items-start">
 				<div 

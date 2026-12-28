@@ -4,7 +4,7 @@ import { useState, useMemo, useEffect } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { Trophy } from "pixelarticons/react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Silkscreen } from "next/font/google"
+import StatTiles from "@/components/StatTiles"
 import { CARD_TITLE } from "@/lib/ui"
 import { shiftDay } from "@/lib/userDay"
 import {
@@ -17,8 +17,6 @@ import {
 	AreaChart,
 	Area,
 } from "recharts"
-
-const pixelFont = Silkscreen({ weight: ["400", "700"], subsets: ["latin"], variable: "--font-pixel" })
 
 // Renders each difficulty bar as a stacked block column: a grass cap on top
 // with a dirt body underneath, like digging a tower in Minecraft terrain.
@@ -40,11 +38,6 @@ function SandTowerBar(props: unknown) {
 		</g>
 	)
 }
-
-// Minecraft GUI stone-panel bevel: light inset highlight top/left, dark
-// inset shadow bottom/right. "Recessed" variant (used for HUD-style readouts)
-// swaps which edges are light/dark so it reads as sunken rather than raised.
-const MC_PANEL_RECESSED = "rounded-none bg-[#3a3a3a] shadow-[inset_-2px_-2px_0_0_#ffffff33,inset_2px_2px_0_0_#00000080,2px_2px_0_0_#000]"
 
 type ChartData = { name: string; value: number }[]
 type HeatmapData = { date: string; count: number; reviewCount?: number; problems?: { id: string; name: string; difficulty: string; platform?: string | null; platformRating?: number | null; link?: string | null }[] }[]
@@ -395,20 +388,15 @@ export default function DashboardCharts({ data, progress, today }: { data: Dashb
 				</div>
 
 				<div className="order-1 lg:order-none lg:col-span-7 space-y-3 sm:space-y-5">
-				<div className={`${pixelFont.variable} grid grid-cols-3 gap-2 sm:gap-3 lg:gap-4`}>
-					<div className={`${MC_PANEL_RECESSED} flex flex-col items-center justify-center py-2.5 px-2 gap-0.5 sm:py-5 sm:px-4 sm:gap-1.5`}>
-						<span className="text-[11px] sm:text-[12px] lg:text-[13px] font-medium text-[#bbb]">Due today</span>
-						<span className="text-[28px] sm:text-[36px] lg:text-[44px] leading-none [font-family:var(--font-pixel)] text-white">{progress.dueToday}</span>
-					</div>
-					<div className={`${MC_PANEL_RECESSED} flex flex-col items-center justify-center py-2.5 px-2 gap-0.5 sm:py-5 sm:px-4 sm:gap-1.5`}>
-						<span className="text-[11px] sm:text-[12px] lg:text-[13px] font-medium text-[#bbb]">Reviewed</span>
-						<span className="text-[28px] sm:text-[36px] lg:text-[44px] leading-none [font-family:var(--font-pixel)] text-[#55ff55]">{progress.reviewedToday}</span>
-					</div>
-					<div className={`${MC_PANEL_RECESSED} flex flex-col items-center justify-center py-2.5 px-2 gap-0.5 sm:py-5 sm:px-4 sm:gap-1.5`}>
-						<span className="text-[11px] sm:text-[12px] lg:text-[13px] font-medium text-[#bbb]">{progress.backlog > 0 ? `~${progress.daysToClear}d to clear` : "Backlog"}</span>
-						<span className={`text-[28px] sm:text-[36px] lg:text-[44px] leading-none [font-family:var(--font-pixel)] ${progress.backlog > 0 ? "text-[#ff5555]" : "text-white"}`}>+{progress.backlog}</span>
-					</div>
-				</div>
+				<StatTiles
+					stats={[
+						{ label: "Due today", value: progress.dueToday },
+						{ label: "Reviewed", value: progress.reviewedToday, tone: "good" },
+						progress.backlog > 0
+							? { label: `~${progress.daysToClear}d to clear`, value: `+${progress.backlog}`, tone: "bad" }
+							: { label: "Backlog", value: `+${progress.backlog}` },
+					]}
+				/>
 
 			<div className="grid grid-cols-1 xl:grid-cols-4 gap-5 items-start">
 				<div className="xl:col-span-3 space-y-4">
