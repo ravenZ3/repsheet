@@ -3,8 +3,9 @@ import { bayer, hash } from "./dither"
 // The undergrowth along the dashboard: ferns, grass, broad leaves and a few
 // wildflowers and mushrooms, drawn pixel by pixel and lit from the upper right.
 
-const LEAF = [0x0e1d16, 0x17331f, 0x27532b, 0x42793a, 0x74a64c, 0xb4d16a]
-const FERN = [0x0b1f1d, 0x123530, 0x1d5443, 0x327a56, 0x5ba36c, 0x9ccb8b]
+// bright meadow greens, from deep shade to full sun; the ferns are a little cooler
+const LEAF = [0x116b4e, 0x1a7a3e, 0x289447, 0x42b03e, 0x68ce3b, 0xa8ea55]
+const FERN = [0x0f5148, 0x116b4e, 0x1c8350, 0x2f9c47, 0x4fbf4c, 0x94e349]
 const BLOOMS = [
 	{ petal: 0xf4f1e4, shade: 0xb9bccb, heart: 0xf0b83c }, // daisy
 	{ petal: 0xf6cf55, shade: 0xc78a2c, heart: 0x8a4a1f }, // buttercup
