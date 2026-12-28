@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input"
 import ExtensionCallout from "@/components/ExtensionCallout"
 import { connectAndSync, type SyncResult, type SyncStep } from "@/lib/syncClient"
 import { cn } from "@/lib/utils"
-import { FIELD_INPUT, FIELD_LABEL, GLASS_PANEL, MC_BTN, PAGE_TITLE} from "@/lib/ui"
+import { FIELD_INPUT, FIELD_LABEL, GLASS_PANEL, PAGE_TITLE } from "@/lib/ui"
 
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`
 
@@ -68,7 +68,7 @@ export default function OnboardingPanel() {
     }
   }
 
-  const btn = cn(MC_BTN, "inline-flex h-9 items-center justify-center gap-2 px-4 text-[13px] font-medium")
+  const btn = "pill-btn h-9 gap-2 px-5 text-[13px]"
 
   return (
     <div className="mx-auto mt-10 max-w-xl px-4 pb-16">
@@ -91,7 +91,7 @@ export default function OnboardingPanel() {
                   Add a problem <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               )}
-              <a href="/dashboard" className={cn(btn, "bg-[#3a3a3a] hover:bg-[#474747]")}>
+              <a href="/dashboard" className="pill-btn-dim h-9 px-5 text-[13px]">
                 Open dashboard
               </a>
             </div>

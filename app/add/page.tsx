@@ -17,7 +17,7 @@ import { format } from "date-fns"
 import CategoryAutocomplete from "@/components/CategoryAutocomplete"
 import { resolveAutofillTarget, mapAutofillResult, type Difficulty } from "@/lib/autofill"
 import { cn } from "@/lib/utils"
-import { FIELD_INPUT, FIELD_LABEL, GLASS_PANEL, MC_BTN, MC_BTN_DARK, PAGE_TITLE} from "@/lib/ui"
+import { FIELD_INPUT, FIELD_LABEL, GLASS_PANEL, PAGE_TITLE } from "@/lib/ui"
 
 const DIFFICULTY_OPTIONS: Difficulty[] = ["Easy", "Medium", "Hard"]
 const MAX_LINK_LENGTH = 200
@@ -240,7 +240,7 @@ export default function AddProblemPage() {
                 type="button"
                 onClick={autofill}
                 disabled={fetching || !lookup.trim()}
-                className={cn(MC_BTN, "flex h-9 min-w-[112px] items-center justify-center gap-1.5 px-3 text-[13px] font-medium")}
+                className="pill-btn h-9 min-w-[112px] gap-1.5 px-4 text-[13px] font-medium"
               >
                 {fetching ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Search className="h-3.5 w-3.5" />}
                 {fetching ? "Finding" : "Auto-fill"}
@@ -322,8 +322,7 @@ export default function AddProblemPage() {
               onClick={() => set("isStuck", !form.isStuck)}
               aria-pressed={form.isStuck}
               className={cn(
-                form.isStuck ? MC_BTN_DARK : MC_BTN,
-                "h-9 text-[13px] font-medium",
+                "pill-btn-dim h-9 px-4 text-[13px] font-medium",
                 form.isStuck && "text-rose-300"
               )}
             >
@@ -340,7 +339,7 @@ export default function AddProblemPage() {
                 setErrors({})
               }}
               disabled={submitting}
-              className={cn(MC_BTN_DARK, "h-9 px-4 text-[13px] font-medium")}
+              className="pill-btn-dim h-9 px-4 text-[13px] font-medium"
             >
               Clear
             </button>
@@ -348,14 +347,14 @@ export default function AddProblemPage() {
               type="button"
               onClick={() => router.back()}
               disabled={submitting}
-              className={cn(MC_BTN_DARK, "h-9 px-4 text-[13px] font-medium")}
+              className="pill-btn-dim h-9 px-4 text-[13px] font-medium"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className={cn(MC_BTN, "flex h-9 items-center gap-2 px-5 text-[13px] font-medium")}
+              className="pill-btn h-9 gap-2 px-5 text-[13px] font-medium"
             >
               {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               {submitting ? "Saving" : "Save problem"}

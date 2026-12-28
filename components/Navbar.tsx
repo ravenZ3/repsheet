@@ -39,7 +39,7 @@ export default function Navbar() {
       }`;
   };
 
-  const mobileLinkClass = 'night-btn-dim justify-start px-4 py-3 text-[14px] font-medium';
+  const mobileLinkClass = 'pill-btn-dim justify-start px-4 py-3 text-[14px] font-medium';
 
   return (
     <nav className="bg-background/80 backdrop-blur-sm border-b border-border sticky top-0 z-50">
@@ -52,7 +52,7 @@ export default function Navbar() {
         <div className="md:hidden">
           <button
             onClick={toggleMenu}
-            className="night-btn-dim p-2"
+            className="pill-btn-dim p-2"
             data-pressed={isMenuOpen}
             aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={isMenuOpen}
@@ -96,7 +96,7 @@ export default function Navbar() {
           {status === 'unauthenticated' && (
             <button
               onClick={() => signIn(undefined, { callbackUrl: pathname === "/" ? "/dashboard" : pathname })}
-              className={`night-btn px-4 py-1.5 text-[16px] ${pixelFont.className}`}
+              className="pill-btn px-5 py-1.5 text-[14px]"
             >
               Sign In
             </button>
@@ -104,9 +104,9 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Mobile-only collapsible menu — a pixel panel in the night theme (globals.css). */}
+      {/* Mobile-only collapsible menu — nearly solid, since a blur inside the blurred navbar cannot see the page. */}
       {isMenuOpen && (
-        <div className="md:hidden absolute left-2 right-2 top-full z-[60] mt-2 night-panel">
+        <div className="md:hidden absolute left-2 right-2 top-full z-[60] mt-2 glass-panel bg-[#0c0d12]/95">
           <div className="flex flex-col gap-1.5 p-2">
             {status === 'loading' && (
               <div className="w-full py-4 text-center">
@@ -122,11 +122,11 @@ export default function Navbar() {
                 <Link
                   href="/review"
                   onClick={toggleMenu}
-                  className="night-btn justify-start px-4 py-3 text-[14px] font-medium"
+                  className="pill-btn justify-start px-4 py-3 text-[14px] font-medium"
                 >
                   ★ Review
                 </Link>
-                <div className="w-full border-t-2 border-dashed border-[#1f2e38] my-1" aria-hidden="true" />
+                <div className="w-full border-t border-white/[0.08] my-1" aria-hidden="true" />
                 <div className="w-full flex justify-start">
                   <SettingsDialog />
                 </div>
@@ -135,7 +135,7 @@ export default function Navbar() {
                     toggleMenu();
                     signOut({ callbackUrl: '/' });
                   }}
-                  className="night-btn-dim justify-start px-4 py-3 text-[14px] font-medium"
+                  className="pill-btn-dim justify-start px-4 py-3 text-[14px] font-medium"
                 >
                   Sign Out
                 </button>
@@ -148,7 +148,7 @@ export default function Navbar() {
                   toggleMenu();
                   signIn(undefined, { callbackUrl: pathname === "/" ? "/dashboard" : pathname });
                 }}
-                className="night-btn justify-start px-4 py-3 text-[14px] font-medium"
+                className="pill-btn justify-start px-4 py-3 text-[14px] font-medium"
               >
                 Sign In
               </button>

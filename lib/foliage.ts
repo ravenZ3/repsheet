@@ -1,4 +1,4 @@
-import { bayer, hash } from "./sakuraTree"
+import { bayer, hash } from "./dither"
 
 // The undergrowth along the dashboard: ferns, grass, broad leaves and a few
 // wildflowers and mushrooms, drawn pixel by pixel and lit from the upper right.

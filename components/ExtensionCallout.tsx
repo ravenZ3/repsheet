@@ -1,6 +1,5 @@
 import { EXTENSION_LINKS } from "@/lib/links"
 import { cn } from "@/lib/utils"
-import { MC_BTN} from "@/lib/ui"
 
 const STORES = [
   { name: "Firefox", href: EXTENSION_LINKS.firefox },
@@ -24,7 +23,7 @@ export default function ExtensionCallout({ className }: { className?: string }) 
             href={s.href!}
             target="_blank"
             rel="noopener noreferrer"
-            className={cn(MC_BTN, "inline-flex h-8 items-center px-3 text-[13px] font-medium")}
+            className="pill-btn h-9 px-5 text-[13px]"
           >
             Add to {s.name}
           </a>

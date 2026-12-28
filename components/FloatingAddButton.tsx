@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Plus } from "pixelarticons/react"
+import { Plus } from "lucide-react"
 import { useSession } from "next-auth/react"
 import { usePathname } from "next/navigation"
 
@@ -17,10 +17,10 @@ export default function FloatingAddButton() {
 	return (
 		<Link
 			href="/add"
-			className="fixed bottom-6 right-12 z-50 flex items-center justify-center w-14 h-14 rounded-none bg-[#8b8b8b] text-white shadow-[inset_2px_2px_0_0_#ffffff66,inset_-2px_-2px_0_0_#00000066,3px_3px_0_0_#000] hover:bg-[#9d9d9d] hover:-translate-y-1 active:shadow-[inset_-2px_-2px_0_0_#ffffff66,inset_2px_2px_0_0_#00000066,3px_3px_0_0_#000] active:translate-y-0 transition-all duration-200"
+			className="pill-btn fixed bottom-6 right-12 z-50 h-14 w-14"
 			aria-label="Add Problem"
 		>
-			<Plus className="w-8 h-8" />
+			<Plus className="w-6 h-6" />
 		</Link>
 	)
 }

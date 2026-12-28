@@ -359,7 +359,7 @@ export default function SettingsDialog() {
           <Button variant="outline" onClick={() => setOpen(false)} className="transition-all duration-200 border-gray-200 bg-transparent dark:border-white/[0.08] dark:text-[#888] hover:bg-gray-100 dark:hover:bg-white/[0.05] dark:hover:text-white h-8 text-[12px] px-4 shadow-none">
             Cancel
           </Button>
-          <Button onClick={handleSave} disabled={loading || saving} className="transition-all duration-200 bg-gray-900 text-white hover:bg-black dark:bg-white dark:text-black dark:hover:bg-white/90 shadow-sm active:scale-95 h-8 text-[12px] px-5 font-medium border-0">
+          <Button onClick={handleSave} disabled={loading || saving} className="h-8 text-[12px] px-5">
             {saving ? <><Loader2 className="w-3.5 h-3.5 mr-2 animate-spin" /> Saving...</> : 'Save Changes'}
           </Button>
         </div>

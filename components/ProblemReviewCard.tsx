@@ -231,7 +231,7 @@ export default React.memo(function ProblemReviewCard({ problem, onUpdate, isSele
 									<button
 										type="button"
 										onClick={(e) => { e.stopPropagation(); setShowOptions(true) }}
-										className={`bg-white dark:bg-white/[0.04] border border-gray-200 dark:border-white/[0.08] shadow-sm text-[13px] font-medium text-gray-700 dark:text-[rgba(255,255,255,0.9)] rounded-md flex-1 h-8 hover:border-gray-300 dark:hover:border-white/[0.15] transition-colors ${isCompressed ? '' : 'md:hidden'}`}
+										className={`pill-btn text-[13px] flex-1 h-8 ${isCompressed ? '' : 'md:hidden'}`}
 									>
 										How hard?
 									</button>
